@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const DEMO_GYM_ID = "210afd0e-c180-450e-b66a-e5b8855c5298";
@@ -50,7 +50,7 @@ export default function Home() {
   const startJoin=(interest="")=>{setFormInterest(interest);setSelectedPlan(interest);setSubmitted(false);setShowForm(true)};
   const money=(v:number)=>"₹"+Number(v).toLocaleString("en-IN");
   const time=(v:string)=>new Date(v).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
-  async function submitEnquiry(ev:React.FormEvent<HTMLFormElement>){
+  async function submitEnquiry(ev:FormEvent<HTMLFormElement>){
     ev.preventDefault();setSending(true);
     try{
       const db=createClient();
