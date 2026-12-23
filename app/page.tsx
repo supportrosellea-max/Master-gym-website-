@@ -17,12 +17,7 @@ const classes = [
   { name: "Zumba Fitness", time: "07:30 PM", coach: "Coach Neha", level: "All levels", icon: "💃" }
 ];
 
-const trainers = [
-  { name: "Arjun Mehta", role: "Strength Coach", exp: "8 years experience", icon: "💪" },
-  { name: "Priya Sharma", role: "Yoga Instructor", exp: "6 years experience", icon: "🧘‍♀️" },
-  { name: "Rahul Das", role: "HIIT Specialist", exp: "5 years experience", icon: "🏃" },
-  { name: "Neha Kapoor", role: "Fitness Coach", exp: "7 years experience", icon: "🔥" }
-];
+type TrainerRow = { id: string; full_name: string; specialty: string | null; bio: string | null; photo_url: string | null; experience: string | null };
 
 
 type EquipmentRow = { id: string; name: string; category: string | null; description: string | null; image_url: string | null; sort_order: number; is_active: boolean };
@@ -33,7 +28,7 @@ export default function Home() {
   const [selectedPlan, setSelectedPlan] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [equipment, setEquipment] = useState<EquipmentRow[]>([]);
+  const [equipment, setEquipment] = useState<EquipmentRow[]>([]);\n  const [trainers, setTrainers] = useState<TrainerRow[]>([]);\n  const [selectedTrainer, setSelectedTrainer] = useState<TrainerRow | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -98,7 +93,7 @@ export default function Home() {
 
       <section className="section classes-section" id="classes">
         <div className="section-head"><div><div className="eyebrow">TRAIN YOUR WAY</div><h2>FIND YOUR <span className="accent">SESSION.</span></h2></div><p>Expert-led sessions for every fitness level. Book your spot and show up for yourself.</p></div>
-        <div className="classes-grid">{classes.map((item) => <article className="class-card" key={item.name}><div className="class-icon">{item.icon}</div><div className="class-time">{item.time}</div><h3>{item.name}</h3><p>{item.coach} · {item.level}</p><button className="plain-link" onClick={() => startJoin("Class booking: " + item.name)}>Book class ↗</button></article>)}</div>
+        <div className="classes-grid">{classes.map((item) => <article className="class-card class-card-large" key={item.name}><div className="class-card-top"><div className="class-icon">{item.icon}</div><span className="class-time">{item.time}</span></div><h3>{item.name}</h3><p>{item.coach} · {item.level}</p><div className="class-card-bottom"><span>All fitness levels welcome</span><button className="plain-link" onClick={() => startJoin("Class booking: " + item.name)}>Book class ↗</button></div></article>)}</div>
       </section>
 
       <section className="section equipment-section" id="equipment">
@@ -111,7 +106,7 @@ export default function Home() {
 
       <section className="section trainers-section" id="trainers">
         <div className="section-head"><div><div className="eyebrow">MEET YOUR COACHES</div><h2>EXPERTS WHO <span className="accent">CARE.</span></h2></div><p>Good coaching makes the difference. Meet the team ready to help you progress.</p></div>
-        <div className="trainers-grid">{trainers.map((trainer) => <article className="trainer-card" key={trainer.name}><div className="trainer-avatar">{trainer.icon}</div><div><h3>{trainer.name}</h3><p>{trainer.role}</p><small>{trainer.exp}</small></div></article>)}</div>
+        <div className="trainers-grid trainers-grid-large">{trainers.map((trainer) => <button type="button" className="trainer-profile-card" key={trainer.id} onClick={() => setSelectedTrainer(trainer)}><div className="trainer-photo-wrap">{trainer.photo_url ? <img src={trainer.photo_url} alt={trainer.full_name}/> : <div className="trainer-photo-fallback">FITCORE</div>}</div><div className="trainer-profile-info"><h3>{trainer.full_name}</h3><p>{trainer.specialty || "Fitness Trainer"}</p><small>{trainer.experience || "Professional Trainer"}</small><span>View profile ↗</span></div></button>)}</div>
       </section>
 
       <section className="cta-band"><div><div className="eyebrow">READY WHEN YOU ARE</div><h2>YOUR FIRST STEP<br/>STARTS <span className="accent">TODAY.</span></h2></div><button className="btn btn-dark" onClick={() => startJoin()}>Start Your Membership ↗</button></section>
@@ -119,7 +114,7 @@ export default function Home() {
       <section className="section contact-section" id="contact"><div><div className="eyebrow">COME SAY HELLO</div><h2>LET’S GET<br/><span className="accent">MOVING.</span></h2><p>Visit us for a tour, meet the coaches and find the right plan for your goals.</p></div><div className="contact-cards"><div className="contact-card"><span>📍</span><div><b>Visit the gym</b><p>Your Gym Address, City, India</p></div></div><div className="contact-card"><span>☎</span><div><b>Call us</b><p>+91 00000 00000</p></div></div><div className="contact-card"><span>◷</span><div><b>Opening hours</b><p>Monday – Sunday · 6 AM – 10 PM</p></div></div><div className="contact-card"><span>✉</span><div><b>Email</b><p>hello@fitcoregym.com</p></div></div></div></section>
       <footer className="footer"><a className="brand" href="#home"><span className="brand-mark">F</span><span>FIT<span className="accent">CORE</span><small>GYM & FITNESS</small></span></a><p>Train hard. Stay consistent. Live stronger.</p><span>© 2026 FitCore Gym. Demo website.</span></footer>
 
-      {showForm && <div className="modal-backdrop" onClick={() => setShowForm(false)}><div className="join-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setShowForm(false)}>×</button>{submitted ? <div className="success-state"><span>✓</span><h2>THANK YOU!</h2><p>Your demo enquiry has been recorded on this screen. Connect the backend to receive real enquiries.</p><button className="btn" onClick={() => setShowForm(false)}>Close</button></div> : <><div className="eyebrow">TAKE THE FIRST STEP</div><h2>LET’S GET YOU<br/><span className="accent">STARTED.</span></h2><form onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }}><label>Full name<input required placeholder="Enter your name"/></label><label>Phone number<input required type="tel" pattern="[0-9+ ]{8,15}" placeholder="+91"/></label><label>Interested in<select value={selectedPlan} onChange={(e) => setSelectedPlan(e.target.value)}><option value="">Choose an option</option>{plans.map((p) => <option key={p.name}>{p.name}</option>)}<option>Free trial</option></select></label><button className="btn form-submit" type="submit">Send Enquiry ↗</button></form></>}</div></div>}
+      {selectedTrainer && <div className="modal-backdrop" onClick={() => setSelectedTrainer(null)}><div className="trainer-profile-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedTrainer(null)}>×</button>{selectedTrainer.photo_url && <img src={selectedTrainer.photo_url} alt={selectedTrainer.full_name}/>}<div className="eyebrow">MEET YOUR COACH</div><h2>{selectedTrainer.full_name}</h2><h3>{selectedTrainer.specialty || "Fitness Trainer"}</h3><b>{selectedTrainer.experience || "Professional Trainer"}</b><p>{selectedTrainer.bio || "Our coach is ready to help you reach your fitness goals."}</p><button className="btn" onClick={() => { setSelectedTrainer(null); startJoin("Personal training"); }}>Book a session ↗</button></div></div>}\n      {showForm && <div className="modal-backdrop" onClick={() => setShowForm(false)}><div className="join-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setShowForm(false)}>×</button>{submitted ? <div className="success-state"><span>✓</span><h2>THANK YOU!</h2><p>Your demo enquiry has been recorded on this screen. Connect the backend to receive real enquiries.</p><button className="btn" onClick={() => setShowForm(false)}>Close</button></div> : <><div className="eyebrow">TAKE THE FIRST STEP</div><h2>LET’S GET YOU<br/><span className="accent">STARTED.</span></h2><form onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }}><label>Full name<input required placeholder="Enter your name"/></label><label>Phone number<input required type="tel" pattern="[0-9+ ]{8,15}" placeholder="+91"/></label><label>Interested in<select value={selectedPlan} onChange={(e) => setSelectedPlan(e.target.value)}><option value="">Choose an option</option>{plans.map((p) => <option key={p.name}>{p.name}</option>)}<option>Free trial</option></select></label><button className="btn form-submit" type="submit">Send Enquiry ↗</button></form></>}</div></div>}
     </main>
   );
 }
