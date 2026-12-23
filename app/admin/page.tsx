@@ -61,7 +61,7 @@ export default function AdminPage(){
  }
  function msg(s:string){setNotice(s);setTimeout(()=>setNotice(""),3500)}
  async function saveEquipment(ev:FormEvent){ev.preventDefault();setBusy(true);setError("");try{
-  const db=createClient();const photo=await upload(equipmentFile,"equipment");const value={...equipmentForm,gym_id:gymId,image_url:photo||equipmentForm.image_url||null,image_urls:(equipmentForm.image_urls||"").split("\n").map((x:string)=>x.trim()).filter(Boolean)};
+  const db=createClient();const photo=await upload(equipmentFile,"equipment");const galleryUploads=await Promise.all(equipmentGalleryFiles.map(file=>upload(file,"equipment")));const galleryUrls=[...(equipmentForm.image_urls||"").split("\n").map((x:string)=>x.trim()).filter(Boolean),...galleryUploads.filter(Boolean)];const value={...equipmentForm,gym_id:gymId,image_url:photo||equipmentForm.image_url||null,image_urls:galleryUrls};
   delete value.image_urls_text;
   const q=(db as any).from("gym_equipment");const res=equipmentId?await q.update(value).eq("id",equipmentId).eq("gym_id",gymId).select("*").single():await q.insert(value).select("*").single();if(res.error)throw res.error;
   await loadAll(gymId);setEquipmentForm(emptyEquipment);setEquipmentId("");setEquipmentFile(null);setEquipmentGalleryFiles([]);msg("Equipment saved. Website updated.");
