@@ -28,7 +28,9 @@ export default function Home() {
   const [selectedPlan, setSelectedPlan] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [equipment, setEquipment] = useState<EquipmentRow[]>([]);\n  const [trainers, setTrainers] = useState<TrainerRow[]>([]);\n  const [selectedTrainer, setSelectedTrainer] = useState<TrainerRow | null>(null);
+  const [equipment, setEquipment] = useState<EquipmentRow[]>([]);
+  const [trainers, setTrainers] = useState<TrainerRow[]>([]);
+  const [selectedTrainer, setSelectedTrainer] = useState<TrainerRow | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -40,7 +42,16 @@ export default function Home() {
         if (active) setEquipment((data ?? []) as EquipmentRow[]);
       } catch (error) { console.error("Equipment gallery could not load:", error); }
     }
+    async function loadTrainers() {
+      try {
+        const supabase = createClient();
+        const { data, error } = await (supabase as any).from("trainers").select("id,full_name,specialty,bio,photo_url,experience").eq("gym_id", "210afd0e-c180-450e-b66a-e5b8855c5298").eq("is_active", true).order("created_at", { ascending: true });
+        if (error) throw error;
+        if (active) setTrainers((data ?? []) as TrainerRow[]);
+      } catch (error) { console.error("Trainers could not load:", error); }
+    }
     loadEquipment();
+    loadTrainers();
     return () => { active = false; };
   }, []);
 
