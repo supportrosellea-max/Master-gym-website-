@@ -27,10 +27,10 @@ const trainers = [
 const equipment = [
   { name: "Treadmill", category: "CARDIO", description: "Build endurance with comfortable, steady cardio sessions.", image: "https://images.unsplash.com/photo-1576678927484-cc907957088c?auto=format&fit=crop&w=900&q=85" },
   { name: "Dumbbells & Weights", category: "FREE WEIGHTS", description: "A versatile range for strength and muscle training.", image: "https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=900&q=85" },
-  { name: "Bench Press", category: "STRENGTH", description: "Train your chest, shoulders and triceps with control.", image: "https://images.unsplash.com/photo-1534368270820-9deу6a3f4b3?auto=format&fit=crop&w=900&q=85" },
+  { name: "Bench Press", category: "STRENGTH", description: "Train your chest, shoulders and triceps with control.", image: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&w=900&q=85" },
   { name: "Cable Machine", category: "FUNCTIONAL", description: "Smooth resistance for full-body exercises.", image: "https://images.unsplash.com/photo-1599058917212-d750089bc07e?auto=format&fit=crop&w=900&q=85" },
   { name: "Leg Press", category: "LOWER BODY", description: "Focus on your quads, glutes and hamstrings.", image: "https://images.unsplash.com/photo-1579758629938-03607ccdbaba?auto=format&fit=crop&w=900&q=85" },
-  { name: "Exercise Bike", category: "CARDIO", description: "Low-impact cardio to support your fitness goals.", image: "https://images.unsplash.com/photo-1591741535018-dots?auto=format&fit=crop&w=900&q=85" },
+  { name: "Exercise Bike", category: "CARDIO", description: "Low-impact cardio to support your fitness goals.", image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=85" },
   { name: "Squat Rack", category: "FREE WEIGHTS", description: "A solid setup for squats and compound lifts.", image: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&w=900&q=85" },
   { name: "Chest Press", category: "STRENGTH", description: "Controlled pressing movements for upper-body strength.", image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=85" }
 ];
