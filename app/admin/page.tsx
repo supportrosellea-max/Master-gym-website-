@@ -57,7 +57,8 @@ export default function AdminPage() {
         ]);
         const firstError = [allMembers, activeMembers, expiringMembers, paidPayments, recentMembers].find((x) => x.error)?.error;
         if (firstError) throw firstError;
-        const revenue = (paidPayments.data ?? []).reduce((sum, row) => sum + Number(row.amount ?? 0), 0);
+        const paidRows = (paidPayments.data ?? []) as { amount: number | string | null }[];
+        const revenue = paidRows.reduce((sum, row) => sum + Number(row.amount ?? 0), 0);
         if (alive) {
           setStats({ total: allMembers.count ?? 0, active: activeMembers.count ?? 0, expiring: expiringMembers.count ?? 0, revenue });
           setMembers((recentMembers.data ?? []) as MemberRow[]);
