@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import "./admin.css";
 
 const stats = [
   { label: "Total Members", value: "248", change: "+12 this month", icon: "👥" },
