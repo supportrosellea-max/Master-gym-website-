@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect,useState } from "react";
+import { useEffect,useState,type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import "./admin.css";
@@ -60,23 +60,23 @@ export default function AdminPage(){
   return db.storage.from("gym-media").getPublicUrl(path).data.publicUrl;
  }
  function msg(s:string){setNotice(s);setTimeout(()=>setNotice(""),3500)}
- async function saveEquipment(ev:React.FormEvent){ev.preventDefault();setBusy(true);setError("");try{
+ async function saveEquipment(ev:FormEvent){ev.preventDefault();setBusy(true);setError("");try{
   const db=createClient();const photo=await upload(equipmentFile,"equipment");const value={...equipmentForm,gym_id:gymId,image_url:photo||equipmentForm.image_url||null,image_urls:(equipmentForm.image_urls||"").split("\n").map((x:string)=>x.trim()).filter(Boolean)};
   delete value.image_urls_text;
   const q=(db as any).from("gym_equipment");const res=equipmentId?await q.update(value).eq("id",equipmentId).eq("gym_id",gymId).select("*").single():await q.insert(value).select("*").single();if(res.error)throw res.error;
   await loadAll(gymId);setEquipmentForm(emptyEquipment);setEquipmentId("");setEquipmentFile(null);msg("Equipment saved. Website updated.");
  }catch(e){setError(e instanceof Error?e.message:"Could not save equipment")}finally{setBusy(false)}}
- async function saveTrainer(ev:React.FormEvent){ev.preventDefault();setBusy(true);setError("");try{
+ async function saveTrainer(ev:FormEvent){ev.preventDefault();setBusy(true);setError("");try{
   const db=createClient();const photo=await upload(trainerFile,"trainers");const value={...trainerForm,gym_id:gymId,photo_url:photo||trainerForm.photo_url||null};
   const q=(db as any).from("trainers");const res=trainerId?await q.update(value).eq("id",trainerId).eq("gym_id",gymId).select("*").single():await q.insert(value).select("*").single();if(res.error)throw res.error;
   await loadAll(gymId);setTrainerForm(emptyTrainer);setTrainerId("");setTrainerFile(null);msg("Trainer profile saved. Website updated.");
  }catch(e){setError(e instanceof Error?e.message:"Could not save trainer")}finally{setBusy(false)}}
- async function saveClass(ev:React.FormEvent){ev.preventDefault();setBusy(true);setError("");try{
+ async function saveClass(ev:FormEvent){ev.preventDefault();setBusy(true);setError("");try{
   const db=createClient();const value={gym_id:gymId,name:classForm.name,description:classForm.description||null,starts_at:new Date(classForm.starts_at).toISOString(),ends_at:new Date(classForm.ends_at).toISOString(),capacity:Number(classForm.capacity)||20,trainer_id:classForm.trainer_id||null,is_active:true};
   const q=(db as any).from("gym_classes");const res=classId?await q.update(value).eq("id",classId).eq("gym_id",gymId).select("*").single():await q.insert(value).select("*").single();if(res.error)throw res.error;
   await loadAll(gymId);setClassForm(emptyClass);setClassId("");msg("Class saved.");
  }catch(e){setError(e instanceof Error?e.message:"Could not save class")}finally{setBusy(false)}}
- async function savePlan(ev:React.FormEvent){ev.preventDefault();setBusy(true);setError("");try{
+ async function savePlan(ev:FormEvent){ev.preventDefault();setBusy(true);setError("");try{
   const db=createClient();const value={gym_id:gymId,name:planForm.name,price:Number(planForm.price),duration_days:Number(planForm.duration_days),description:planForm.description||null,features:planForm.features.split("\n").map((x:string)=>x.trim()).filter(Boolean),is_active:true};
   const q=(db as any).from("membership_plans");const res=planId?await q.update(value).eq("id",planId).eq("gym_id",gymId).select("*").single():await q.insert(value).select("*").single();if(res.error)throw res.error;
   await loadAll(gymId);setPlanForm(emptyPlan);setPlanId("");msg("Membership plan saved.");
