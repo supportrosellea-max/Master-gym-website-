@@ -91,7 +91,7 @@ export default function AdminPage() {
     setError("");
     try {
       const supabase = createClient();
-      const { data, error: insertError } = await supabase.from("gym_equipment").insert({ gym_id: gymId, name: equipmentName.trim(), category: equipmentCategory.trim() || null, description: equipmentDescription.trim() || null, image_url: equipmentImage.trim() || null, sort_order: equipmentRows.length, is_active: true }).select("id,name,category,description,image_url,is_active").single();
+      const { data, error: insertError } = await (supabase as any).from("gym_equipment").insert({ gym_id: gymId, name: equipmentName.trim(), category: equipmentCategory.trim() || null, description: equipmentDescription.trim() || null, image_url: equipmentImage.trim() || null, sort_order: equipmentRows.length, is_active: true }).select("id,name,category,description,image_url,is_active").single();
       if (insertError) throw insertError;
       setEquipmentRows((current) => [data as EquipmentRow, ...current]);
       setEquipmentName(""); setEquipmentCategory(""); setEquipmentDescription(""); setEquipmentImage("");
@@ -101,7 +101,7 @@ export default function AdminPage() {
 
   async function toggleEquipment(item: EquipmentRow) {
     const supabase = createClient();
-    const { error: updateError } = await supabase.from("gym_equipment").update({ is_active: !item.is_active }).eq("id", item.id).eq("gym_id", gymId);
+    const { error: updateError } = await (supabase as any).from("gym_equipment").update({ is_active: !item.is_active }).eq("id", item.id).eq("gym_id", gymId);
     if (updateError) { setError(updateError.message); return; }
     setEquipmentRows((current) => current.map((row) => row.id === item.id ? { ...row, is_active: !row.is_active } : row));
   }
@@ -109,7 +109,7 @@ export default function AdminPage() {
   async function deleteEquipment(item: EquipmentRow) {
     if (!window.confirm(`Delete ${item.name}?`)) return;
     const supabase = createClient();
-    const { error: deleteError } = await supabase.from("gym_equipment").delete().eq("id", item.id).eq("gym_id", gymId);
+    const { error: deleteError } = await (supabase as any).from("gym_equipment").delete().eq("id", item.id).eq("gym_id", gymId);
     if (deleteError) { setError(deleteError.message); return; }
     setEquipmentRows((current) => current.filter((row) => row.id !== item.id));
   }
