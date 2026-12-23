@@ -23,6 +23,18 @@ const trainers = [
   { name: "Neha Kapoor", role: "Fitness Coach", exp: "7 years experience", icon: "🔥" }
 ];
 
+
+const equipment = [
+  { name: "Treadmill", category: "CARDIO", description: "Build endurance with comfortable, steady cardio sessions.", image: "https://images.unsplash.com/photo-1576678927484-cc907957088c?auto=format&fit=crop&w=900&q=85" },
+  { name: "Dumbbells & Weights", category: "FREE WEIGHTS", description: "A versatile range for strength and muscle training.", image: "https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=900&q=85" },
+  { name: "Bench Press", category: "STRENGTH", description: "Train your chest, shoulders and triceps with control.", image: "https://images.unsplash.com/photo-1534368270820-9deу6a3f4b3?auto=format&fit=crop&w=900&q=85" },
+  { name: "Cable Machine", category: "FUNCTIONAL", description: "Smooth resistance for full-body exercises.", image: "https://images.unsplash.com/photo-1599058917212-d750089bc07e?auto=format&fit=crop&w=900&q=85" },
+  { name: "Leg Press", category: "LOWER BODY", description: "Focus on your quads, glutes and hamstrings.", image: "https://images.unsplash.com/photo-1579758629938-03607ccdbaba?auto=format&fit=crop&w=900&q=85" },
+  { name: "Exercise Bike", category: "CARDIO", description: "Low-impact cardio to support your fitness goals.", image: "https://images.unsplash.com/photo-1591741535018-dots?auto=format&fit=crop&w=900&q=85" },
+  { name: "Squat Rack", category: "FREE WEIGHTS", description: "A solid setup for squats and compound lifts.", image: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&w=900&q=85" },
+  { name: "Chest Press", category: "STRENGTH", description: "Controlled pressing movements for upper-body strength.", image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=85" }
+];
+
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState("");
@@ -42,7 +54,7 @@ export default function Home() {
         <a className="brand" href="#home"><span className="brand-mark">F</span><span>FIT<span className="accent">CORE</span><small>GYM & FITNESS</small></span></a>
         <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">☰</button>
         <nav className={menuOpen ? "nav nav-open" : "nav"}>
-          <a onClick={() => setMenuOpen(false)} href="#about">About</a><a onClick={() => setMenuOpen(false)} href="#plans">Membership</a><a onClick={() => setMenuOpen(false)} href="#classes">Classes</a><a onClick={() => setMenuOpen(false)} href="#trainers">Trainers</a><a onClick={() => setMenuOpen(false)} href="#contact">Contact</a>
+          <a onClick={() => setMenuOpen(false)} href="#about">About</a><a onClick={() => setMenuOpen(false)} href="#plans">Membership</a><a onClick={() => setMenuOpen(false)} href="#classes">Classes</a><a onClick={() => setMenuOpen(false)} href="#equipment">Equipment</a><a onClick={() => setMenuOpen(false)} href="#trainers">Trainers</a><a onClick={() => setMenuOpen(false)} href="#contact">Contact</a>
           <button className="btn btn-small" onClick={() => startJoin()}>Join Now ↗</button>
         </nav>
       </header>
@@ -79,6 +91,14 @@ export default function Home() {
       <section className="section classes-section" id="classes">
         <div className="section-head"><div><div className="eyebrow">TRAIN YOUR WAY</div><h2>FIND YOUR <span className="accent">SESSION.</span></h2></div><p>Expert-led sessions for every fitness level. Book your spot and show up for yourself.</p></div>
         <div className="classes-grid">{classes.map((item) => <article className="class-card" key={item.name}><div className="class-icon">{item.icon}</div><div className="class-time">{item.time}</div><h3>{item.name}</h3><p>{item.coach} · {item.level}</p><button className="plain-link" onClick={() => startJoin("Class booking: " + item.name)}>Book class ↗</button></article>)}</div>
+      </section>
+
+      <section className="section equipment-section" id="equipment">
+        <div className="section-head"><div><div className="eyebrow">TRAIN WITH THE RIGHT TOOLS</div><h2>OUR GYM <span className="accent">EQUIPMENT.</span></h2></div><p>Explore the strength and cardio equipment available to support every stage of your fitness journey.</p></div>
+        <div className="equipment-grid">{equipment.map((item) => <article className="equipment-card" key={item.name}>
+          <div className="equipment-photo" style={{ backgroundImage: `url("${item.image}")` }}><span>{item.category}</span></div>
+          <div className="equipment-info"><h3>{item.name}</h3><p>{item.description}</p></div>
+        </article>)}</div>
       </section>
 
       <section className="section trainers-section" id="trainers">
