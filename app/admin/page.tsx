@@ -39,7 +39,9 @@ export default function AdminPage() {
         const { data: gym, error: gymError } = await supabase
           .from("gyms").select("name").eq("id", staffRow.gym_id).single();
         if (gymError) throw gymError;
-        if (alive) setGymName(gym.name);
+        const gymRow = gym as { name: string } | null;
+        if (!gymRow) throw new Error("Gym record was not found for this owner.");
+        if (alive) setGymName(gymRow.name);
 
         const today = new Date();
         const expiryLimit = new Date(today);
