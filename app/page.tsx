@@ -92,7 +92,7 @@ export default function Home() {
 
       <section className="section plans-section" id="plans">
         <div className="section-head"><div><div className="eyebrow">MEMBERSHIP PLANS</div><h2>INVEST IN <span className="accent">YOURSELF.</span></h2></div><p>Choose a plan that fits your goals. No pressure — just progress.</p></div>
-        <div className="plans-grid">{plans.map((plan) => <article className={plan.tag === "POPULAR" ? "plan-card popular" : "plan-card"} key={plan.name}><div className="plan-tag">{plan.tag}</div><h3>{plan.name}</h3><div className="price">{plan.price}<small>{plan.period}</small></div><ul>{plan.features.map((feature) => <li key={feature}>✓ {feature}</li>)}</ul><button className="btn btn-outline" onClick={() => startJoin(plan.name)}>Choose Plan ↗</button></article>)}</div>
+        <div className="plans-grid">{plans.map((plan) => <article className={selectedPlan === plan.name ? "plan-card selected" : "plan-card"} key={plan.name} role="button" tabIndex={0} aria-pressed={selectedPlan === plan.name} onClick={() => setSelectedPlan(plan.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedPlan(plan.name); } }}><div className="plan-tag">{plan.tag}</div><h3>{plan.name}</h3><div className="price">{plan.price}<small>{plan.period}</small></div><ul>{plan.features.map((feature) => <li key={feature}>✓ {feature}</li>)}</ul><button type="button" className="btn btn-outline" onClick={(event) => { event.stopPropagation(); startJoin(plan.name); }}>Choose Plan ↗</button></article>)}</div>
         <p className="fine-print">* Demo pricing for preview. Final plans and prices can be edited by the gym owner.</p>
       </section>
 
