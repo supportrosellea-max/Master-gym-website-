@@ -50,7 +50,7 @@ export default function AdminPage() {
         if (!gymRow) throw new Error("Gym record was not found for this owner.");
         if (alive) setGymName(gymRow.name);
 
-        const { data: equipmentData, error: equipmentError } = await supabase.from("gym_equipment").select("id,name,category,description,image_url,is_active").eq("gym_id", staffRow.gym_id).order("created_at", { ascending: false });
+        const { data: equipmentData, error: equipmentError } = await (supabase as any).from("gym_equipment").select("id,name,category,description,image_url,is_active").eq("gym_id", staffRow.gym_id).order("created_at", { ascending: false });
         if (equipmentError) throw equipmentError;
         if (alive) setEquipmentRows((equipmentData ?? []) as EquipmentRow[]);
 
@@ -84,7 +84,7 @@ export default function AdminPage() {
     return () => { alive = false; };
   }, [router]);
 
-  async function addEquipment(event: React.FormEvent<HTMLFormElement>) {
+  async function addEquipment(event: import("react").FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!gymId || !equipmentName.trim()) return;
     setSavingEquipment(true);
