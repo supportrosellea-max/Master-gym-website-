@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
 const plans = [
   { name: "Monthly", price: "₹1,499", period: "/ month", features: ["Full gym access", "Locker access", "Fitness assessment"], tag: "FLEXIBLE" },
@@ -24,22 +25,29 @@ const trainers = [
 ];
 
 
-const equipment = [
-  { name: "Treadmill", category: "CARDIO", description: "Build endurance with comfortable, steady cardio sessions.", image: "https://images.unsplash.com/photo-1576678927484-cc907957088c?auto=format&fit=crop&w=900&q=85" },
-  { name: "Dumbbells & Weights", category: "FREE WEIGHTS", description: "A versatile range for strength and muscle training.", image: "https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=900&q=85" },
-  { name: "Bench Press", category: "STRENGTH", description: "Train your chest, shoulders and triceps with control.", image: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&w=900&q=85" },
-  { name: "Cable Machine", category: "FUNCTIONAL", description: "Smooth resistance for full-body exercises.", image: "https://images.unsplash.com/photo-1599058917212-d750089bc07e?auto=format&fit=crop&w=900&q=85" },
-  { name: "Leg Press", category: "LOWER BODY", description: "Focus on your quads, glutes and hamstrings.", image: "https://images.unsplash.com/photo-1579758629938-03607ccdbaba?auto=format&fit=crop&w=900&q=85" },
-  { name: "Exercise Bike", category: "CARDIO", description: "Low-impact cardio to support your fitness goals.", image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=85" },
-  { name: "Squat Rack", category: "FREE WEIGHTS", description: "A solid setup for squats and compound lifts.", image: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&w=900&q=85" },
-  { name: "Chest Press", category: "STRENGTH", description: "Controlled pressing movements for upper-body strength.", image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=85" }
-];
+type EquipmentRow = { id: string; name: string; category: string | null; description: string | null; image_url: string | null; sort_order: number; is_active: boolean };
+
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [equipment, setEquipment] = useState<EquipmentRow[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadEquipment() {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase.from("gym_equipment").select("id,name,category,description,image_url,sort_order,is_active").eq("gym_id", "210afd0e-c180-450e-b66a-e5b8855c5298").eq("is_active", true).order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+        if (error) throw error;
+        if (active) setEquipment((data ?? []) as EquipmentRow[]);
+      } catch (error) { console.error("Equipment gallery could not load:", error); }
+    }
+    loadEquipment();
+    return () => { active = false; };
+  }, []);
 
   const startJoin = (plan = "") => {
     setSelectedPlan(plan);
@@ -95,8 +103,8 @@ export default function Home() {
 
       <section className="section equipment-section" id="equipment">
         <div className="section-head"><div><div className="eyebrow">TRAIN WITH THE RIGHT TOOLS</div><h2>OUR GYM <span className="accent">EQUIPMENT.</span></h2></div><p>Explore the strength and cardio equipment available to support every stage of your fitness journey.</p></div>
-        <div className="equipment-grid">{equipment.map((item) => <article className="equipment-card" key={item.name}>
-          <div className="equipment-photo" style={{ backgroundImage: `url("${item.image}")` }}><span>{item.category}</span></div>
+        <div className="equipment-grid">{equipment.map((item) => <article className="equipment-card" key={item.id}>
+          {item.image_url ? <div className="equipment-photo" style={{ backgroundImage: `url("${item.image_url}")` }}><span>{item.category || "GYM EQUIPMENT"}</span></div> : <div className="equipment-photo equipment-photo-empty"><span>{item.category || "GYM EQUIPMENT"}</span></div>}
           <div className="equipment-info"><h3>{item.name}</h3><p>{item.description}</p></div>
         </article>)}</div>
       </section>
