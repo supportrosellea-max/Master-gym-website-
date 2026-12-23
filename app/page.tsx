@@ -40,7 +40,7 @@ export default function Home() {
     async function loadEquipment() {
       try {
         const supabase = createClient();
-        const { data, error } = await supabase.from("gym_equipment").select("id,name,category,description,image_url,sort_order,is_active").eq("gym_id", "210afd0e-c180-450e-b66a-e5b8855c5298").eq("is_active", true).order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+        const { data, error } = await (supabase as any).from("gym_equipment").select("id,name,category,description,image_url,sort_order,is_active").eq("gym_id", "210afd0e-c180-450e-b66a-e5b8855c5298").eq("is_active", true).order("sort_order", { ascending: true }).order("created_at", { ascending: true });
         if (error) throw error;
         if (active) setEquipment((data ?? []) as EquipmentRow[]);
       } catch (error) { console.error("Equipment gallery could not load:", error); }
