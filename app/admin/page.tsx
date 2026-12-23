@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import "./admin.css";
 
 type MemberRow = { id: string; full_name: string; phone: string; status: string; created_at: string };
-const menu = ["Overview", "Members", "Membership Plans", "Payments", "Trainers", "Classes & Bookings", "Attendance", "WhatsApp Logs", "Reports", "Website Settings"];
+type EquipmentRow = { id: string; name: string; category: string | null; description: string | null; image_url: string | null; is_active: boolean };
+const menu = ["Overview", "Members", "Membership Plans", "Equipment", "Payments", "Trainers", "Classes & Bookings", "Attendance", "WhatsApp Logs", "Reports", "Website Settings"];
 
 export default function AdminPage() {
   const router = useRouter();
@@ -18,6 +19,12 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [stats, setStats] = useState({ total: 0, active: 0, expiring: 0, revenue: 0 });
   const [members, setMembers] = useState<MemberRow[]>([]);
+  const [equipmentRows, setEquipmentRows] = useState<EquipmentRow[]>([]);
+  const [equipmentName, setEquipmentName] = useState("");
+  const [equipmentCategory, setEquipmentCategory] = useState("");
+  const [equipmentDescription, setEquipmentDescription] = useState("");
+  const [equipmentImage, setEquipmentImage] = useState("");
+  const [savingEquipment, setSavingEquipment] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -42,6 +49,10 @@ export default function AdminPage() {
         const gymRow = gym as { name: string } | null;
         if (!gymRow) throw new Error("Gym record was not found for this owner.");
         if (alive) setGymName(gymRow.name);
+
+        const { data: equipmentData, error: equipmentError } = await supabase.from("gym_equipment").select("id,name,category,description,image_url,is_active").eq("gym_id", staffRow.gym_id).order("created_at", { ascending: false });
+        if (equipmentError) throw equipmentError;
+        if (alive) setEquipmentRows((equipmentData ?? []) as EquipmentRow[]);
 
         const today = new Date();
         const expiryLimit = new Date(today);
@@ -73,6 +84,36 @@ export default function AdminPage() {
     return () => { alive = false; };
   }, [router]);
 
+  async function addEquipment(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!gymId || !equipmentName.trim()) return;
+    setSavingEquipment(true);
+    setError("");
+    try {
+      const supabase = createClient();
+      const { data, error: insertError } = await supabase.from("gym_equipment").insert({ gym_id: gymId, name: equipmentName.trim(), category: equipmentCategory.trim() || null, description: equipmentDescription.trim() || null, image_url: equipmentImage.trim() || null, sort_order: equipmentRows.length, is_active: true }).select("id,name,category,description,image_url,is_active").single();
+      if (insertError) throw insertError;
+      setEquipmentRows((current) => [data as EquipmentRow, ...current]);
+      setEquipmentName(""); setEquipmentCategory(""); setEquipmentDescription(""); setEquipmentImage("");
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not add equipment."); }
+    finally { setSavingEquipment(false); }
+  }
+
+  async function toggleEquipment(item: EquipmentRow) {
+    const supabase = createClient();
+    const { error: updateError } = await supabase.from("gym_equipment").update({ is_active: !item.is_active }).eq("id", item.id).eq("gym_id", gymId);
+    if (updateError) { setError(updateError.message); return; }
+    setEquipmentRows((current) => current.map((row) => row.id === item.id ? { ...row, is_active: !row.is_active } : row));
+  }
+
+  async function deleteEquipment(item: EquipmentRow) {
+    if (!window.confirm(`Delete ${item.name}?`)) return;
+    const supabase = createClient();
+    const { error: deleteError } = await supabase.from("gym_equipment").delete().eq("id", item.id).eq("gym_id", gymId);
+    if (deleteError) { setError(deleteError.message); return; }
+    setEquipmentRows((current) => current.filter((row) => row.id !== item.id));
+  }
+
   async function signOut() {
     const supabase = createClient();
     await supabase.auth.signOut();
@@ -86,5 +127,5 @@ export default function AdminPage() {
     { label: "Monthly Revenue", value: "₹" + stats.revenue.toLocaleString("en-IN"), icon: "₹", hint: "Verified paid payments" }
   ];
 
-  return <main className="admin-shell"><aside className="admin-sidebar"><a className="brand" href="/"><span className="brand-mark">F</span><span>FIT<span className="accent">CORE</span><small>GYM ADMIN</small></span></a><div className="admin-label">MANAGEMENT</div>{menu.map((item) => <button key={item} className={active === item ? "side-link selected" : "side-link"} onClick={() => setActive(item)}>{item}</button>)}<a href="/" className="back-site">← View Website</a></aside><section className="admin-main"><header className="admin-top"><div><span className="admin-label">{gymName.toUpperCase()} / ADMIN</span><h1>{active}</h1></div><div className="admin-user"><span>👤</span><div><b>{ownerEmail || "Gym Owner"}</b><small>Signed in · <button className="signout-button" onClick={signOut}>Sign out</button></small></div></div></header><div className="admin-notice">Connected to Supabase · Gym ID: {gymId || "Loading..."}</div>{error && <div className="admin-error">{error}</div>}{loading ? <div className="admin-panel">Loading live gym data...</div> : <><div className="admin-stats">{cards.map((stat) => <article className="admin-stat" key={stat.label}><span>{stat.icon}</span><small>{stat.label}</small><b>{stat.value}</b><em>{stat.hint}</em></article>)}</div><div className="admin-content-grid"><article className="admin-panel"><div className="panel-head"><h2>Recent Members</h2><button onClick={() => setActive("Members")}>View all ↗</button></div>{members.length ? <div className="member-list">{members.map((member) => <div className="member-row" key={member.id}><div><b>{member.full_name}</b><small>{member.phone} · Joined {new Date(member.created_at).toLocaleDateString("en-IN")}</small></div><span className={"status status-" + member.status}>{member.status}</span></div>)}</div> : <p className="empty-state">No members have been added yet.</p>}</article><article className="admin-panel"><div className="panel-head"><h2>Quick Actions</h2></div><div className="quick-grid">{["＋ Add Member","＋ Add Plan","＋ Create Class","▣ Record Payment","↗ Send Reminder","⚙ Settings"].map((action) => <button key={action} onClick={() => setActive(action)}>{action}</button>)}</div><div className="panel-head notification-head"><h2>Automation</h2></div><div className="automation-row"><span>WhatsApp notifications</span><b>Setup required</b></div><div className="automation-row"><span>Expiry reminders</span><b>Setup required</b></div></article></div></>}<div className="admin-panel lower-panel"><div className="panel-head"><h2>Management Modules</h2></div><div className="module-grid">{menu.slice(1).map((item, i) => <button key={item} onClick={() => setActive(item)}><span>{["👥","💳","💰","🏋️","📅","📲","📊","💬","⚙️"][i]}</span>{item}<b>→</b></button>)}</div></div></section></main>;
+  return <main className="admin-shell"><aside className="admin-sidebar"><a className="brand" href="/"><span className="brand-mark">F</span><span>FIT<span className="accent">CORE</span><small>GYM ADMIN</small></span></a><div className="admin-label">MANAGEMENT</div>{menu.map((item) => <button key={item} className={active === item ? "side-link selected" : "side-link"} onClick={() => setActive(item)}>{item}</button>)}<a href="/" className="back-site">← View Website</a></aside><section className="admin-main"><header className="admin-top"><div><span className="admin-label">{gymName.toUpperCase()} / ADMIN</span><h1>{active}</h1></div><div className="admin-user"><span>👤</span><div><b>{ownerEmail || "Gym Owner"}</b><small>Signed in · <button className="signout-button" onClick={signOut}>Sign out</button></small></div></div></header><div className="admin-notice">Connected to Supabase · Gym ID: {gymId || "Loading..."}</div>{error && <div className="admin-error">{error}</div>}{active === "Equipment" ? <section className="admin-panel equipment-admin"><div className="panel-head"><div><h2>Gym Equipment</h2><p className="equipment-admin-hint">Add as many machines and equipment items as your gym has. Active items appear on the public website.</p></div><b>{equipmentRows.length} items</b></div><form className="equipment-admin-form" onSubmit={addEquipment}><label>Equipment name *<input required value={equipmentName} onChange={(e) => setEquipmentName(e.target.value)} placeholder="e.g. Treadmill"/></label><label>Category<input value={equipmentCategory} onChange={(e) => setEquipmentCategory(e.target.value)} placeholder="e.g. Cardio"/></label><label>Image URL<input type="url" value={equipmentImage} onChange={(e) => setEquipmentImage(e.target.value)} placeholder="https://..."/></label><label>Description<textarea value={equipmentDescription} onChange={(e) => setEquipmentDescription(e.target.value)} placeholder="Short equipment description"/></label><button className="equipment-add-button" disabled={savingEquipment}>{savingEquipment ? "Adding..." : "+ Add Equipment"}</button></form><div className="equipment-admin-list">{equipmentRows.map((item) => <article className="equipment-admin-row" key={item.id}>{item.image_url ? <img src={item.image_url} alt={item.name}/> : <span className="equipment-admin-placeholder">🏋️</span>}<div><b>{item.name}</b><small>{item.category || "Uncategorised"} · {item.is_active ? "Visible on website" : "Hidden from website"}</small><p>{item.description}</p></div><button onClick={() => toggleEquipment(item)}>{item.is_active ? "Hide" : "Show"}</button><button className="equipment-delete" onClick={() => deleteEquipment(item)}>Delete</button></article>)}{equipmentRows.length === 0 && <p className="empty-state">No equipment added yet. Use the form above to add your first item.</p>}</div></section> : loading ? <div className="admin-panel">Loading live gym data...</div> : <><div className="admin-stats">{cards.map((stat) => <article className="admin-stat" key={stat.label}><span>{stat.icon}</span><small>{stat.label}</small><b>{stat.value}</b><em>{stat.hint}</em></article>)}</div><div className="admin-content-grid"><article className="admin-panel"><div className="panel-head"><h2>Recent Members</h2><button onClick={() => setActive("Members")}>View all ↗</button></div>{members.length ? <div className="member-list">{members.map((member) => <div className="member-row" key={member.id}><div><b>{member.full_name}</b><small>{member.phone} · Joined {new Date(member.created_at).toLocaleDateString("en-IN")}</small></div><span className={"status status-" + member.status}>{member.status}</span></div>)}</div> : <p className="empty-state">No members have been added yet.</p>}</article><article className="admin-panel"><div className="panel-head"><h2>Quick Actions</h2></div><div className="quick-grid">{["＋ Add Member","＋ Add Plan","＋ Create Class","▣ Record Payment","↗ Send Reminder","⚙ Settings"].map((action) => <button key={action} onClick={() => setActive(action)}>{action}</button>)}</div><div className="panel-head notification-head"><h2>Automation</h2></div><div className="automation-row"><span>WhatsApp notifications</span><b>Setup required</b></div><div className="automation-row"><span>Expiry reminders</span><b>Setup required</b></div></article></div></>}<div className="admin-panel lower-panel"><div className="panel-head"><h2>Management Modules</h2></div><div className="module-grid">{menu.slice(1).map((item, i) => <button key={item} onClick={() => setActive(item)}><span>{["👥","💳","💰","🏋️","📅","📲","📊","💬","⚙️"][i]}</span>{item}<b>→</b></button>)}</div></div></section></main>;
 }
