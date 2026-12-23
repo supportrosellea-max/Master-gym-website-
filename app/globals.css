@@ -56,3 +56,20 @@
   .equipment-info h3 { font-size:10px; margin-bottom:5px; }
   .equipment-info p { font-size:8px; line-height:1.5; }
 }
+
+
+/* Equipment admin manager */
+.equipment-admin-hint{color:var(--muted);font-size:10px;margin:7px 0 0;line-height:1.5}
+.equipment-admin-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px;background:#11130f;border:1px solid var(--line);border-radius:12px;margin-bottom:18px}
+.equipment-admin-form label{display:grid;gap:6px;color:#c8cabe;font-size:10px}
+.equipment-admin-form input,.equipment-admin-form textarea{width:100%;min-width:0;padding:11px;background:#191b18;border:1px solid #3a3d35;color:#fff;border-radius:8px;font:inherit;font-size:11px}
+.equipment-admin-form textarea{min-height:70px;resize:vertical}
+.equipment-add-button{align-self:end;min-height:39px;background:var(--lime);color:#111;border:0;border-radius:8px;font-weight:800;font-size:11px}
+.equipment-admin-list{display:grid;gap:9px}
+.equipment-admin-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:#151713}
+.equipment-admin-row img,.equipment-admin-placeholder{width:64px;height:58px;object-fit:cover;border-radius:7px;background:#252a1d;display:grid;place-items:center}
+.equipment-admin-row b{font-size:11px}.equipment-admin-row small{display:block;color:var(--muted);font-size:9px;margin-top:4px}.equipment-admin-row p{font-size:9px;color:var(--muted);margin:5px 0 0}
+.equipment-admin-row button{border:1px solid #59633d;background:#22251f;color:var(--lime);padding:8px 10px;border-radius:7px;font-size:9px}
+.equipment-admin-row .equipment-delete{border-color:#663b3b;color:#ff9a9a}
+.equipment-photo-empty{background:linear-gradient(135deg,#292e20,#151713)}
+@media(max-width:640px){.equipment-admin-form{grid-template-columns:1fr;padding:12px}.equipment-admin-row{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}.equipment-admin-row img,.equipment-admin-placeholder{width:48px;height:48px}.equipment-admin-row .equipment-delete{grid-column:3}.equipment-admin-row button{padding:7px 8px}}
