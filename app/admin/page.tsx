@@ -31,11 +31,13 @@ export default function AdminPage() {
         const { data: staff, error: staffError } = await supabase
           .from("gym_staff").select("gym_id, role").eq("user_id", user.id).limit(1).maybeSingle();
         if (staffError) throw staffError;
-        if (!staff) { await supabase.auth.signOut(); router.replace("/admin/login"); return; }
-        if (alive) setGymId(staff.gym_id);
+        // Supabase client is currently untyped; declare the selected row shape explicitly.
+        const staffRow = staff as { gym_id: string; role: string } | null;
+        if (!staffRow) { await supabase.auth.signOut(); router.replace("/admin/login"); return; }
+        if (alive) setGymId(staffRow.gym_id);
 
         const { data: gym, error: gymError } = await supabase
-          .from("gyms").select("name").eq("id", staff.gym_id).single();
+          .from("gyms").select("name").eq("id", staffRow.gym_id).single();
         if (gymError) throw gymError;
         if (alive) setGymName(gym.name);
 
@@ -45,11 +47,11 @@ export default function AdminPage() {
         const monthStart = new Date(today.getFullYear(), today.getMonth(), 1).toISOString();
 
         const [allMembers, activeMembers, expiringMembers, paidPayments, recentMembers] = await Promise.all([
-          supabase.from("members").select("id", { count: "exact", head: true }).eq("gym_id", staff.gym_id),
-          supabase.from("memberships").select("id", { count: "exact", head: true }).eq("gym_id", staff.gym_id).eq("status", "active"),
-          supabase.from("memberships").select("id", { count: "exact", head: true }).eq("gym_id", staff.gym_id).eq("status", "active").gte("end_date", today.toISOString().slice(0,10)).lte("end_date", expiryLimit.toISOString().slice(0,10)),
-          supabase.from("payments").select("amount").eq("gym_id", staff.gym_id).eq("status", "paid").gte("paid_at", monthStart),
-          supabase.from("members").select("id,full_name,phone,status,created_at").eq("gym_id", staff.gym_id).order("created_at", { ascending: false }).limit(6)
+          supabase.from("members").select("id", { count: "exact", head: true }).eq("gym_id", staffRow.gym_id),
+          supabase.from("memberships").select("id", { count: "exact", head: true }).eq("gym_id", staffRow.gym_id).eq("status", "active"),
+          supabase.from("memberships").select("id", { count: "exact", head: true }).eq("gym_id", staffRow.gym_id).eq("status", "active").gte("end_date", today.toISOString().slice(0,10)).lte("end_date", expiryLimit.toISOString().slice(0,10)),
+          supabase.from("payments").select("amount").eq("gym_id", staffRow.gym_id).eq("status", "paid").gte("paid_at", monthStart),
+          supabase.from("members").select("id,full_name,phone,status,created_at").eq("gym_id", staffRow.gym_id).order("created_at", { ascending: false }).limit(6)
         ]);
         const firstError = [allMembers, activeMembers, expiringMembers, paidPayments, recentMembers].find((x) => x.error)?.error;
         if (firstError) throw firstError;
