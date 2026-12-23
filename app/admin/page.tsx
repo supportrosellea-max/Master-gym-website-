@@ -1,131 +1,101 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect,useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import "./admin.css";
 
-type MemberRow = { id: string; full_name: string; phone: string; status: string; created_at: string };
-type EquipmentRow = { id: string; name: string; category: string | null; description: string | null; image_url: string | null; is_active: boolean };\ntype TrainerRow = { id: string; full_name: string; specialty: string | null; bio: string | null; photo_url: string | null; experience: string | null; is_active: boolean };
-const menu = ["Overview", "Members", "Membership Plans", "Equipment", "Payments", "Trainers", "Classes & Bookings", "Attendance", "WhatsApp Logs", "Reports", "Website Settings"];
+type Row={id:string;[key:string]:any};
+const nav=["Overview","Equipment","Trainers","Classes & Bookings","Membership Plans"];
+const emptyEquipment={name:"",category:"",description:"",image_url:"",image_urls:"",usage_instructions:"",benefits:"",safety_notes:""};
+const emptyTrainer={full_name:"",specialty:"",experience:"",photo_url:"",bio:"",qualifications:"",languages:"",availability:""};
+const emptyClass={name:"",description:"",starts_at:"",ends_at:"",capacity:"20",trainer_id:""};
+const emptyPlan={name:"",price:"",duration_days:"30",description:"",features:""};
 
-export default function AdminPage() {
-  const router = useRouter();
-  const [active, setActive] = useState("Overview");
-  const [loading, setLoading] = useState(true);
-  const [gymName, setGymName] = useState("FitCore Gym");
-  const [ownerEmail, setOwnerEmail] = useState("");
-  const [gymId, setGymId] = useState("");
-  const [error, setError] = useState("");
-  const [stats, setStats] = useState({ total: 0, active: 0, expiring: 0, revenue: 0 });
-  const [members, setMembers] = useState<MemberRow[]>([]);
-  const [equipmentRows, setEquipmentRows] = useState<EquipmentRow[]>([]);
-  const [equipmentName, setEquipmentName] = useState("");
-  const [equipmentCategory, setEquipmentCategory] = useState("");
-  const [equipmentDescription, setEquipmentDescription] = useState("");
-  const [equipmentImage, setEquipmentImage] = useState("");
-  const [savingEquipment, setSavingEquipment] = useState(false);\n  const [trainerRows, setTrainerRows] = useState<TrainerRow[]>([]);\n  const [trainerId, setTrainerId] = useState("");\n  const [trainerName, setTrainerName] = useState("");\n  const [trainerSpecialty, setTrainerSpecialty] = useState("");\n  const [trainerExperience, setTrainerExperience] = useState("");\n  const [trainerPhoto, setTrainerPhoto] = useState("");\n  const [trainerBio, setTrainerBio] = useState("");\n  const [savingTrainer, setSavingTrainer] = useState(false);
+export default function AdminPage(){
+ const router=useRouter();
+ const [active,setActive]=useState("Overview");
+ const [gymId,setGymId]=useState("");
+ const [gymName,setGymName]=useState("Gym Admin");
+ const [email,setEmail]=useState("");
+ const [error,setError]=useState("");
+ const [notice,setNotice]=useState("");
+ const [busy,setBusy]=useState(false);
+ const [equipment,setEquipment]=useState<Row[]>([]);
+ const [trainers,setTrainers]=useState<Row[]>([]);
+ const [classes,setClasses]=useState<Row[]>([]);
+ const [plans,setPlans]=useState<Row[]>([]);
+ const [equipmentForm,setEquipmentForm]=useState<any>(emptyEquipment);
+ const [trainerForm,setTrainerForm]=useState<any>(emptyTrainer);
+ const [classForm,setClassForm]=useState<any>(emptyClass);
+ const [planForm,setPlanForm]=useState<any>(emptyPlan);
+ const [equipmentId,setEquipmentId]=useState("");
+ const [trainerId,setTrainerId]=useState("");
+ const [classId,setClassId]=useState("");
+ const [planId,setPlanId]=useState("");
+ const [equipmentFile,setEquipmentFile]=useState<File|null>(null);
+ const [trainerFile,setTrainerFile]=useState<File|null>(null);
 
-  useEffect(() => {
-    let alive = true;
-    async function loadDashboard() {
-      try {
-        const supabase = createClient();
-        const { data: { user }, error: authError } = await supabase.auth.getUser();
-        if (authError || !user) { router.replace("/admin/login"); return; }
-        if (alive) setOwnerEmail(user.email ?? "");
-
-        const { data: staff, error: staffError } = await supabase
-          .from("gym_staff").select("gym_id, role").eq("user_id", user.id).limit(1).maybeSingle();
-        if (staffError) throw staffError;
-        // Supabase client is currently untyped; declare the selected row shape explicitly.
-        const staffRow = staff as { gym_id: string; role: string } | null;
-        if (!staffRow) { await supabase.auth.signOut(); router.replace("/admin/login"); return; }
-        if (alive) setGymId(staffRow.gym_id);
-
-        const { data: gym, error: gymError } = await supabase
-          .from("gyms").select("name").eq("id", staffRow.gym_id).single();
-        if (gymError) throw gymError;
-        const gymRow = gym as { name: string } | null;
-        if (!gymRow) throw new Error("Gym record was not found for this owner.");
-        if (alive) setGymName(gymRow.name);
-
-        const { data: equipmentData, error: equipmentError } = await (supabase as any).from("gym_equipment").select("id,name,category,description,image_url,is_active").eq("gym_id", staffRow.gym_id).order("created_at", { ascending: false });
-        if (equipmentError) throw equipmentError;
-        if (alive) setEquipmentRows((equipmentData ?? []) as EquipmentRow[]);\n        const { data: trainerData, error: trainerError } = await (supabase as any).from("trainers").select("id,full_name,specialty,bio,photo_url,experience,is_active").eq("gym_id", staffRow.gym_id).order("created_at", { ascending: false });\n        if (trainerError) throw trainerError;\n        if (alive) setTrainerRows((trainerData ?? []) as TrainerRow[]);
-
-        const today = new Date();
-        const expiryLimit = new Date(today);
-        expiryLimit.setDate(today.getDate() + 7);
-        const monthStart = new Date(today.getFullYear(), today.getMonth(), 1).toISOString();
-
-        const [allMembers, activeMembers, expiringMembers, paidPayments, recentMembers] = await Promise.all([
-          supabase.from("members").select("id", { count: "exact", head: true }).eq("gym_id", staffRow.gym_id),
-          supabase.from("memberships").select("id", { count: "exact", head: true }).eq("gym_id", staffRow.gym_id).eq("status", "active"),
-          supabase.from("memberships").select("id", { count: "exact", head: true }).eq("gym_id", staffRow.gym_id).eq("status", "active").gte("end_date", today.toISOString().slice(0,10)).lte("end_date", expiryLimit.toISOString().slice(0,10)),
-          supabase.from("payments").select("amount").eq("gym_id", staffRow.gym_id).eq("status", "paid").gte("paid_at", monthStart),
-          supabase.from("members").select("id,full_name,phone,status,created_at").eq("gym_id", staffRow.gym_id).order("created_at", { ascending: false }).limit(6)
-        ]);
-        const firstError = [allMembers, activeMembers, expiringMembers, paidPayments, recentMembers].find((x) => x.error)?.error;
-        if (firstError) throw firstError;
-        const paidRows = (paidPayments.data ?? []) as { amount: number | string | null }[];
-        const revenue = paidRows.reduce((sum, row) => sum + Number(row.amount ?? 0), 0);
-        if (alive) {
-          setStats({ total: allMembers.count ?? 0, active: activeMembers.count ?? 0, expiring: expiringMembers.count ?? 0, revenue });
-          setMembers((recentMembers.data ?? []) as MemberRow[]);
-        }
-      } catch (err) {
-        if (alive) setError(err instanceof Error ? err.message : "Could not load dashboard data.");
-      } finally {
-        if (alive) setLoading(false);
-      }
-    }
-    loadDashboard();
-    return () => { alive = false; };
-  }, [router]);
-
-  async function addEquipment(event: import("react").FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!gymId || !equipmentName.trim()) return;
-    setSavingEquipment(true);
-    setError("");
-    try {
-      const supabase = createClient();
-      const { data, error: insertError } = await (supabase as any).from("gym_equipment").insert({ gym_id: gymId, name: equipmentName.trim(), category: equipmentCategory.trim() || null, description: equipmentDescription.trim() || null, image_url: equipmentImage.trim() || null, sort_order: equipmentRows.length, is_active: true }).select("id,name,category,description,image_url,is_active").single();
-      if (insertError) throw insertError;
-      setEquipmentRows((current) => [data as EquipmentRow, ...current]);
-      setEquipmentName(""); setEquipmentCategory(""); setEquipmentDescription(""); setEquipmentImage("");
-    } catch (err) { setError(err instanceof Error ? err.message : "Could not add equipment."); }
-    finally { setSavingEquipment(false); }
-  }
-
-  async function toggleEquipment(item: EquipmentRow) {
-    const supabase = createClient();
-    const { error: updateError } = await (supabase as any).from("gym_equipment").update({ is_active: !item.is_active }).eq("id", item.id).eq("gym_id", gymId);
-    if (updateError) { setError(updateError.message); return; }
-    setEquipmentRows((current) => current.map((row) => row.id === item.id ? { ...row, is_active: !row.is_active } : row));
-  }
-
-  async function deleteEquipment(item: EquipmentRow) {
-    if (!window.confirm(`Delete ${item.name}?`)) return;
-    const supabase = createClient();
-    const { error: deleteError } = await (supabase as any).from("gym_equipment").delete().eq("id", item.id).eq("gym_id", gymId);
-    if (deleteError) { setError(deleteError.message); return; }
-    setEquipmentRows((current) => current.filter((row) => row.id !== item.id));
-  }
-
-  function editTrainer(item: TrainerRow) { setTrainerId(item.id); setTrainerName(item.full_name); setTrainerSpecialty(item.specialty ?? ""); setTrainerExperience(item.experience ?? ""); setTrainerPhoto(item.photo_url ?? ""); setTrainerBio(item.bio ?? ""); }\n  async function saveTrainer(event: import("react").FormEvent<HTMLFormElement>) {\n    event.preventDefault(); if (!gymId || !trainerName.trim()) return; setSavingTrainer(true); setError("");\n    try { const supabase = createClient(); const values = { gym_id: gymId, full_name: trainerName.trim(), specialty: trainerSpecialty.trim() || null, experience: trainerExperience.trim() || null, photo_url: trainerPhoto.trim() || null, bio: trainerBio.trim() || null, is_active: true }; const query = (supabase as any).from("trainers"); const { data, error: saveError } = trainerId ? await query.update(values).eq("id", trainerId).eq("gym_id", gymId).select("id,full_name,specialty,bio,photo_url,experience,is_active").single() : await query.insert(values).select("id,full_name,specialty,bio,photo_url,experience,is_active").single(); if (saveError) throw saveError; setTrainerRows((rows) => trainerId ? rows.map((row) => row.id === trainerId ? data as TrainerRow : row) : [data as TrainerRow, ...rows]); setTrainerId(""); setTrainerName(""); setTrainerSpecialty(""); setTrainerExperience(""); setTrainerPhoto(""); setTrainerBio(""); } catch (err) { setError(err instanceof Error ? err.message : "Could not save trainer."); } finally { setSavingTrainer(false); }\n  }\n  async function toggleTrainer(item: TrainerRow) { const supabase = createClient(); const { error: e } = await (supabase as any).from("trainers").update({ is_active: !item.is_active }).eq("id", item.id).eq("gym_id", gymId); if (e) { setError(e.message); return; } setTrainerRows((rows) => rows.map((row) => row.id === item.id ? { ...row, is_active: !row.is_active } : row)); }\n  async function deleteTrainer(item: TrainerRow) { if (!window.confirm(`Delete ${item.full_name}?`)) return; const supabase = createClient(); const { error: e } = await (supabase as any).from("trainers").delete().eq("id", item.id).eq("gym_id", gymId); if (e) { setError(e.message); return; } setTrainerRows((rows) => rows.filter((row) => row.id !== item.id)); }\n\n  async function signOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.replace("/admin/login");
-  }
-
-  const cards = [
-    { label: "Total Members", value: stats.total.toLocaleString("en-IN"), icon: "👥", hint: "Registered members" },
-    { label: "Active Memberships", value: stats.active.toLocaleString("en-IN"), icon: "🟢", hint: "Currently active" },
-    { label: "Expiring in 7 Days", value: stats.expiring.toLocaleString("en-IN"), icon: "⏳", hint: "Renewal follow-up" },
-    { label: "Monthly Revenue", value: "₹" + stats.revenue.toLocaleString("en-IN"), icon: "₹", hint: "Verified paid payments" }
-  ];
-
-  return <main className="admin-shell"><aside className="admin-sidebar"><a className="brand" href="/"><span className="brand-mark">F</span><span>FIT<span className="accent">CORE</span><small>GYM ADMIN</small></span></a><div className="admin-label">MANAGEMENT</div>{menu.map((item) => <button key={item} className={active === item ? "side-link selected" : "side-link"} onClick={() => setActive(item)}>{item}</button>)}<a href="/" className="back-site">← View Website</a></aside><section className="admin-main"><header className="admin-top"><div><span className="admin-label">{gymName.toUpperCase()} / ADMIN</span><h1>{active}</h1></div><div className="admin-user"><span>👤</span><div><b>{ownerEmail || "Gym Owner"}</b><small>Signed in · <button className="signout-button" onClick={signOut}>Sign out</button></small></div></div></header><div className="admin-notice">Connected to Supabase · Gym ID: {gymId || "Loading..."}</div>{error && <div className="admin-error">{error}</div>}{active === "Trainers" ? <section className="admin-panel equipment-admin"><div className="panel-head"><div><h2>Trainer Profiles</h2><p className="equipment-admin-hint">Add unlimited trainers. Update their portrait, experience and profile details here.</p></div><b>{trainerRows.length} trainers</b></div><form className="equipment-admin-form" onSubmit={saveTrainer}><label>Trainer name *<input required value={trainerName} onChange={(e) => setTrainerName(e.target.value)} placeholder="Trainer full name"/></label><label>Specialty / role<input value={trainerSpecialty} onChange={(e) => setTrainerSpecialty(e.target.value)} placeholder="Strength Coach"/></label><label>Experience<input value={trainerExperience} onChange={(e) => setTrainerExperience(e.target.value)} placeholder="8 years experience"/></label><label>Photo URL<input type="url" value={trainerPhoto} onChange={(e) => setTrainerPhoto(e.target.value)} placeholder="https://..."/></label><label className="trainer-bio-field">Profile details<textarea value={trainerBio} onChange={(e) => setTrainerBio(e.target.value)} placeholder="Trainer biography and certifications"/></label><button className="equipment-add-button" disabled={savingTrainer}>{savingTrainer ? "Saving..." : trainerId ? "Update Trainer" : "+ Add Trainer"}</button>{trainerId && <button type="button" className="trainer-cancel-edit" onClick={() => { setTrainerId(""); setTrainerName(""); setTrainerSpecialty(""); setTrainerExperience(""); setTrainerPhoto(""); setTrainerBio(""); }}>Cancel edit</button>}</form><div className="equipment-admin-list">{trainerRows.map((item) => <article className="equipment-admin-row" key={item.id}>{item.photo_url ? <img src={item.photo_url} alt={item.full_name}/> : <span className="equipment-admin-placeholder">👤</span>}<div><b>{item.full_name}</b><small>{item.specialty || "Trainer"} · {item.experience || "Experience not set"} · {item.is_active ? "Visible" : "Hidden"}</small><p>{item.bio}</p></div><button onClick={() => editTrainer(item)}>Edit</button><button onClick={() => toggleTrainer(item)}>{item.is_active ? "Hide" : "Show"}</button><button className="equipment-delete" onClick={() => deleteTrainer(item)}>Delete</button></article>)}{trainerRows.length === 0 && <p className="empty-state">No trainers yet. Add your first trainer above.</p>}</div></section> : active === "Equipment" ? <section className="admin-panel equipment-admin"><div className="panel-head"><div><h2>Gym Equipment</h2><p className="equipment-admin-hint">Add as many machines and equipment items as your gym has. Active items appear on the public website.</p></div><b>{equipmentRows.length} items</b></div><form className="equipment-admin-form" onSubmit={addEquipment}><label>Equipment name *<input required value={equipmentName} onChange={(e) => setEquipmentName(e.target.value)} placeholder="e.g. Treadmill"/></label><label>Category<input value={equipmentCategory} onChange={(e) => setEquipmentCategory(e.target.value)} placeholder="e.g. Cardio"/></label><label>Image URL<input type="url" value={equipmentImage} onChange={(e) => setEquipmentImage(e.target.value)} placeholder="https://..."/></label><label>Description<textarea value={equipmentDescription} onChange={(e) => setEquipmentDescription(e.target.value)} placeholder="Short equipment description"/></label><button className="equipment-add-button" disabled={savingEquipment}>{savingEquipment ? "Adding..." : "+ Add Equipment"}</button></form><div className="equipment-admin-list">{equipmentRows.map((item) => <article className="equipment-admin-row" key={item.id}>{item.image_url ? <img src={item.image_url} alt={item.name}/> : <span className="equipment-admin-placeholder">🏋️</span>}<div><b>{item.name}</b><small>{item.category || "Uncategorised"} · {item.is_active ? "Visible on website" : "Hidden from website"}</small><p>{item.description}</p></div><button onClick={() => toggleEquipment(item)}>{item.is_active ? "Hide" : "Show"}</button><button className="equipment-delete" onClick={() => deleteEquipment(item)}>Delete</button></article>)}{equipmentRows.length === 0 && <p className="empty-state">No equipment added yet. Use the form above to add your first item.</p>}</div></section> : loading ? <div className="admin-panel">Loading live gym data...</div> : <><div className="admin-stats">{cards.map((stat) => <article className="admin-stat" key={stat.label}><span>{stat.icon}</span><small>{stat.label}</small><b>{stat.value}</b><em>{stat.hint}</em></article>)}</div><div className="admin-content-grid"><article className="admin-panel"><div className="panel-head"><h2>Recent Members</h2><button onClick={() => setActive("Members")}>View all ↗</button></div>{members.length ? <div className="member-list">{members.map((member) => <div className="member-row" key={member.id}><div><b>{member.full_name}</b><small>{member.phone} · Joined {new Date(member.created_at).toLocaleDateString("en-IN")}</small></div><span className={"status status-" + member.status}>{member.status}</span></div>)}</div> : <p className="empty-state">No members have been added yet.</p>}</article><article className="admin-panel"><div className="panel-head"><h2>Quick Actions</h2></div><div className="quick-grid">{["＋ Add Member","＋ Add Plan","＋ Create Class","▣ Record Payment","↗ Send Reminder","⚙ Settings"].map((action) => <button key={action} onClick={() => setActive(action)}>{action}</button>)}</div><div className="panel-head notification-head"><h2>Automation</h2></div><div className="automation-row"><span>WhatsApp notifications</span><b>Setup required</b></div><div className="automation-row"><span>Expiry reminders</span><b>Setup required</b></div></article></div></>}<div className="admin-panel lower-panel"><div className="panel-head"><h2>Management Modules</h2></div><div className="module-grid">{menu.slice(1).map((item, i) => <button key={item} onClick={() => setActive(item)}><span>{["👥","💳","💰","🏋️","📅","📲","📊","💬","⚙️"][i]}</span>{item}<b>→</b></button>)}</div></div></section></main>;
+ async function loadAll(id:string){
+  const db=createClient();
+  const [e,t,c,p]=await Promise.all([
+   (db as any).from("gym_equipment").select("*").eq("gym_id",id).order("created_at",{ascending:false}),
+   (db as any).from("trainers").select("*").eq("gym_id",id).order("created_at",{ascending:false}),
+   (db as any).from("gym_classes").select("*").eq("gym_id",id).order("starts_at"),
+   (db as any).from("membership_plans").select("*").eq("gym_id",id).order("price")
+  ]);
+  for(const x of [e,t,c,p])if(x.error)throw x.error;
+  setEquipment(e.data||[]);setTrainers(t.data||[]);setClasses(c.data||[]);setPlans(p.data||[]);
+ }
+ useEffect(()=>{let live=true;(async()=>{try{
+  const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){router.replace("/admin/login");return}
+  const {data:staff,error:se}=await db.from("gym_staff").select("gym_id,role").eq("user_id",user.id).limit(1).maybeSingle();if(se)throw se;if(!staff){await db.auth.signOut();router.replace("/admin/login");return}
+  const id=(staff as any).gym_id;const {data:g,error:ge}=await db.from("gyms").select("name").eq("id",id).single();if(ge)throw ge;
+  if(!live)return;setGymId(id);setGymName((g as any)?.name||"Gym Admin");setEmail(user.email||"");await loadAll(id);
+ }catch(e){if(live)setError(e instanceof Error?e.message:"Could not load admin data")} })();return()=>{live=false}},[router]);
+ async function upload(file:File|null,folder:string){
+  if(!file)return null;
+  const db=createClient();const safe=file.name.replace(/[^a-zA-Z0-9.-]/g,"-");const path=gymId+"/"+folder+"/"+Date.now()+"-"+safe;
+  const {error:e}=await db.storage.from("gym-media").upload(path,file,{upsert:true,contentType:file.type});if(e)throw e;
+  return db.storage.from("gym-media").getPublicUrl(path).data.publicUrl;
+ }
+ function msg(s:string){setNotice(s);setTimeout(()=>setNotice(""),3500)}
+ async function saveEquipment(ev:React.FormEvent){ev.preventDefault();setBusy(true);setError("");try{
+  const db=createClient();const photo=await upload(equipmentFile,"equipment");const value={...equipmentForm,gym_id:gymId,image_url:photo||equipmentForm.image_url||null,image_urls:(equipmentForm.image_urls||"").split("\n").map((x:string)=>x.trim()).filter(Boolean)};
+  delete value.image_urls_text;
+  const q=(db as any).from("gym_equipment");const res=equipmentId?await q.update(value).eq("id",equipmentId).eq("gym_id",gymId).select("*").single():await q.insert(value).select("*").single();if(res.error)throw res.error;
+  await loadAll(gymId);setEquipmentForm(emptyEquipment);setEquipmentId("");setEquipmentFile(null);msg("Equipment saved. Website updated.");
+ }catch(e){setError(e instanceof Error?e.message:"Could not save equipment")}finally{setBusy(false)}}
+ async function saveTrainer(ev:React.FormEvent){ev.preventDefault();setBusy(true);setError("");try{
+  const db=createClient();const photo=await upload(trainerFile,"trainers");const value={...trainerForm,gym_id:gymId,photo_url:photo||trainerForm.photo_url||null};
+  const q=(db as any).from("trainers");const res=trainerId?await q.update(value).eq("id",trainerId).eq("gym_id",gymId).select("*").single():await q.insert(value).select("*").single();if(res.error)throw res.error;
+  await loadAll(gymId);setTrainerForm(emptyTrainer);setTrainerId("");setTrainerFile(null);msg("Trainer profile saved. Website updated.");
+ }catch(e){setError(e instanceof Error?e.message:"Could not save trainer")}finally{setBusy(false)}}
+ async function saveClass(ev:React.FormEvent){ev.preventDefault();setBusy(true);setError("");try{
+  const db=createClient();const value={gym_id:gymId,name:classForm.name,description:classForm.description||null,starts_at:new Date(classForm.starts_at).toISOString(),ends_at:new Date(classForm.ends_at).toISOString(),capacity:Number(classForm.capacity)||20,trainer_id:classForm.trainer_id||null,is_active:true};
+  const q=(db as any).from("gym_classes");const res=classId?await q.update(value).eq("id",classId).eq("gym_id",gymId).select("*").single():await q.insert(value).select("*").single();if(res.error)throw res.error;
+  await loadAll(gymId);setClassForm(emptyClass);setClassId("");msg("Class saved.");
+ }catch(e){setError(e instanceof Error?e.message:"Could not save class")}finally{setBusy(false)}}
+ async function savePlan(ev:React.FormEvent){ev.preventDefault();setBusy(true);setError("");try{
+  const db=createClient();const value={gym_id:gymId,name:planForm.name,price:Number(planForm.price),duration_days:Number(planForm.duration_days),description:planForm.description||null,features:planForm.features.split("\n").map((x:string)=>x.trim()).filter(Boolean),is_active:true};
+  const q=(db as any).from("membership_plans");const res=planId?await q.update(value).eq("id",planId).eq("gym_id",gymId).select("*").single():await q.insert(value).select("*").single();if(res.error)throw res.error;
+  await loadAll(gymId);setPlanForm(emptyPlan);setPlanId("");msg("Membership plan saved.");
+ }catch(e){setError(e instanceof Error?e.message:"Could not save plan")}finally{setBusy(false)}}
+ async function toggle(table:string,row:Row){const db=createClient();const {error:e}=await (db as any).from(table).update({is_active:!row.is_active}).eq("id",row.id).eq("gym_id",gymId);if(e){setError(e.message);return}await loadAll(gymId)}
+ async function remove(table:string,row:Row){if(!window.confirm("Delete this item?"))return;const db=createClient();const {error:e}=await (db as any).from(table).delete().eq("id",row.id).eq("gym_id",gymId);if(e){setError(e.message);return}await loadAll(gymId)}
+ async function signOut(){const db=createClient();await db.auth.signOut();router.replace("/admin/login")}
+ const field=(label:string,key:string,form:any,set:any,placeholder="",type="text")=><label>{label}<input type={type} value={form[key]??""} placeholder={placeholder} onChange={e=>set({...form,[key]:e.target.value})}/></label>;
+ const area=(label:string,key:string,form:any,set:any,placeholder="")=><label>{label}<textarea value={form[key]??""} placeholder={placeholder} onChange={e=>set({...form,[key]:e.target.value})}/></label>;
+ const editEquipment=(x:Row)=>{setEquipmentId(x.id);setEquipmentForm({...x,image_urls:(x.image_urls||[]).join("\n")});setEquipmentFile(null)};
+ const editTrainer=(x:Row)=>{setTrainerId(x.id);setTrainerForm({...x});setTrainerFile(null)};
+ const editClass=(x:Row)=>{setClassId(x.id);setClassForm({...x,starts_at:x.starts_at?.slice(0,16),ends_at:x.ends_at?.slice(0,16)})};
+ const editPlan=(x:Row)=>{setPlanId(x.id);setPlanForm({...x,features:(x.features||[]).join("\n")})};
+ const logoutLabel=<button className="signout-button" onClick={signOut}>Sign out</button>;
+ return <main className="admin-shell"><aside className="admin-sidebar"><a className="brand" href="/"><span className="brand-mark">F</span><span>{gymName}<small>GYM ADMIN</small></span></a><div className="admin-label">MANAGEMENT</div>{nav.map(n=><button key={n} className={active===n?"side-link selected":"side-link"} onClick={()=>setActive(n)}>{n}</button>)}<a href="/" className="back-site">← View Website</a></aside><section className="admin-main"><header className="admin-top"><div><span className="admin-label">{gymName.toUpperCase()} / ADMIN</span><h1>{active}</h1></div><div className="admin-user"><span>👤</span><div><b>{email}</b><small>Signed in · {logoutLabel}</small></div></div></header><div className="admin-notice">Live Supabase data · {gymId||"Loading gym..."}</div>{error&&<div className="admin-error">{error}</div>}{notice&&<div className="admin-notice">{notice}</div>}
+ {active==="Overview"&&<><div className="admin-stats">{[{label:"Equipment",value:equipment.length},{label:"Trainers",value:trainers.length},{label:"Classes",value:classes.length},{label:"Membership Plans",value:plans.length}].map(x=><article className="admin-stat" key={x.label}><small>{x.label}</small><b>{x.value}</b><em>Managed from this dashboard</em></article>)}</div><div className="admin-panel"><h2>Website content management</h2><p className="equipment-admin-hint">Use Equipment, Trainers, Classes & Bookings and Membership Plans to add, edit, hide or delete content. Changes are read live from the database on the public website.</p></div></>}
+ {active==="Equipment"&&<section className="admin-panel equipment-admin"><div className="panel-head"><div><h2>Equipment Library</h2><p className="equipment-admin-hint">Add unlimited equipment. Upload photos and enter instructions, benefits and safety notes. Click a card on the public site to open full details.</p></div><b>{equipment.length} items</b></div><form className="equipment-admin-form" onSubmit={saveEquipment}>{field("Equipment name *","name",equipmentForm,setEquipmentForm,"Treadmill")}{field("Category","category",equipmentForm,setEquipmentForm,"Cardio")}{field("Main image URL (optional)","image_url",equipmentForm,setEquipmentForm,"https://...","url")}<label>Upload main photo<input type="file" accept="image/*" onChange={e=>setEquipmentFile(e.target.files?.[0]||null)}/></label>{area("Extra photo URLs (one per line)","image_urls",equipmentForm,setEquipmentForm,"https://...")}{area("Short description","description",equipmentForm,setEquipmentForm)}{area("How to use","usage_instructions",equipmentForm,setEquipmentForm)}{area("Benefits","benefits",equipmentForm,setEquipmentForm)}{area("Safety notes","safety_notes",equipmentForm,setEquipmentForm)}<button className="equipment-add-button" disabled={busy}>{busy?"Saving...":equipmentId?"Update equipment":"+ Add equipment"}</button>{equipmentId&&<button type="button" onClick={()=>{setEquipmentId("");setEquipmentForm(emptyEquipment)}}>Cancel edit</button>}</form><div className="equipment-admin-list">{equipment.map(x=><article className="equipment-admin-row" key={x.id}>{x.image_url?<img src={x.image_url} alt={x.name}/>:<span className="equipment-admin-placeholder">🏋️</span>}<div><b>{x.name}</b><small>{x.category||"Equipment"} · {x.is_active?"Visible":"Hidden"}</small><p>{x.description}</p></div><button onClick={()=>editEquipment(x)}>Edit</button><button onClick={()=>toggle("gym_equipment",x)}>{x.is_active?"Hide":"Show"}</button><button className="equipment-delete" onClick={()=>remove("gym_equipment",x)}>Delete</button></article>)}</div></section>}
+ {active==="Trainers"&&<section className="admin-panel equipment-admin"><div className="panel-head"><div><h2>Trainer Profiles</h2><p className="equipment-admin-hint">Upload a portrait and manage every profile field. The website profile opens when a visitor taps the trainer card.</p></div><b>{trainers.length} trainers</b></div><form className="equipment-admin-form" onSubmit={saveTrainer}>{field("Trainer name *","full_name",trainerForm,setTrainerForm,"Full name")}{field("Specialty / role","specialty",trainerForm,setTrainerForm,"Strength coach")}{field("Experience","experience",trainerForm,setTrainerForm,"8 years")}{field("Photo URL (optional)","photo_url",trainerForm,setTrainerForm,"https://...","url")}<label>Upload trainer photo<input type="file" accept="image/*" onChange={e=>setTrainerFile(e.target.files?.[0]||null)}/></label>{area("Profile biography","bio",trainerForm,setTrainerForm)}{field("Qualifications","qualifications",trainerForm,setTrainerForm)}{field("Languages","languages",trainerForm,setTrainerForm)}{field("Availability","availability",trainerForm,setTrainerForm)}<button className="equipment-add-button" disabled={busy}>{busy?"Saving...":trainerId?"Update trainer":"+ Add trainer"}</button>{trainerId&&<button type="button" onClick={()=>{setTrainerId("");setTrainerForm(emptyTrainer)}}>Cancel edit</button>}</form><div className="equipment-admin-list">{trainers.map(x=><article className="equipment-admin-row" key={x.id}>{x.photo_url?<img src={x.photo_url} alt={x.full_name}/>:<span className="equipment-admin-placeholder">👤</span>}<div><b>{x.full_name}</b><small>{x.specialty} · {x.experience} · {x.is_active?"Visible":"Hidden"}</small><p>{x.bio}</p></div><button onClick={()=>editTrainer(x)}>Edit</button><button onClick={()=>toggle("trainers",x)}>{x.is_active?"Hide":"Show"}</button><button className="equipment-delete" onClick={()=>remove("trainers",x)}>Delete</button></article>)}</div></section>}
+ {active==="Classes & Bookings"&&<section className="admin-panel equipment-admin"><div className="panel-head"><div><h2>Class Schedule</h2><p className="equipment-admin-hint">Create as many classes as needed. Public class cards use this schedule.</p></div><b>{classes.length} classes</b></div><form className="equipment-admin-form" onSubmit={saveClass}>{field("Class name *","name",classForm,setClassForm,"Strength training")}{area("Description","description",classForm,setClassForm)}{field("Start date & time *","starts_at",classForm,setClassForm,"","datetime-local")}{field("End date & time *","ends_at",classForm,setClassForm,"","datetime-local")}{field("Capacity","capacity",classForm,setClassForm,"20","number")}<label>Trainer<select value={classForm.trainer_id} onChange={e=>setClassForm({...classForm,trainer_id:e.target.value})}><option value="">No trainer assigned</option>{trainers.map(t=><option key={t.id} value={t.id}>{t.full_name}</option>)}</select></label><button className="equipment-add-button" disabled={busy}>{busy?"Saving...":classId?"Update class":"+ Add class"}</button>{classId&&<button type="button" onClick={()=>{setClassId("");setClassForm(emptyClass)}}>Cancel edit</button>}</form><div className="equipment-admin-list">{classes.map(x=><article className="equipment-admin-row" key={x.id}><span className="equipment-admin-placeholder">🗓️</span><div><b>{x.name}</b><small>{new Date(x.starts_at).toLocaleString()} · {x.capacity} spots · {x.is_active?"Visible":"Hidden"}</small><p>{x.description}</p></div><button onClick={()=>editClass(x)}>Edit</button><button onClick={()=>toggle("gym_classes",x)}>{x.is_active?"Hide":"Show"}</button><button className="equipment-delete" onClick={()=>remove("gym_classes",x)}>Delete</button></article>)}</div></section>}
+ {active==="Membership Plans"&&<section className="admin-panel equipment-admin"><div className="panel-head"><div><h2>Membership Plans</h2><p className="equipment-admin-hint">Edit demo prices and features or add as many plans as you want.</p></div><b>{plans.length} plans</b></div><form className="equipment-admin-form" onSubmit={savePlan}>{field("Plan name *","name",planForm,setPlanForm,"Monthly")}{field("Price (₹) *","price",planForm,setPlanForm,"1499","number")}{field("Duration (days) *","duration_days",planForm,setPlanForm,"30","number")}{area("Description","description",planForm,setPlanForm)}{area("Features (one per line)","features",planForm,setPlanForm,"Gym access\nLocker access") }<button className="equipment-add-button" disabled={busy}>{busy?"Saving...":planId?"Update plan":"+ Add plan"}</button>{planId&&<button type="button" onClick={()=>{setPlanId("");setPlanForm(emptyPlan)}}>Cancel edit</button>}</form><div className="equipment-admin-list">{plans.map(x=><article className="equipment-admin-row" key={x.id}><span className="equipment-admin-placeholder">₹</span><div><b>{x.name} · ₹{x.price}</b><small>{x.duration_days} days · {x.is_active?"Visible":"Hidden"}</small><p>{(x.features||[]).join(" · ")}</p></div><button onClick={()=>editPlan(x)}>Edit</button><button onClick={()=>toggle("membership_plans",x)}>{x.is_active?"Hide":"Show"}</button><button className="equipment-delete" onClick={()=>remove("membership_plans",x)}>Delete</button></article>)}</div></section>}
+ </section></main>
 }
