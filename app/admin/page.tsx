@@ -33,7 +33,8 @@ export default function AdminPage(){
  const [trainerId,setTrainerId]=useState("");
  const [classId,setClassId]=useState("");
  const [planId,setPlanId]=useState("");
- const [equipmentFile,setEquipmentFile]=useState<File|null>(null);\n const [equipmentGalleryFiles,setEquipmentGalleryFiles]=useState<File[]>([]);
+ const [equipmentFile,setEquipmentFile]=useState<File|null>(null);
+ const [equipmentGalleryFiles,setEquipmentGalleryFiles]=useState<File[]>([]);
  const [trainerFile,setTrainerFile]=useState<File|null>(null);
 
  async function loadAll(id:string){
