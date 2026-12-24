@@ -24,7 +24,8 @@ export default function AdminPage(){
  const [equipment,setEquipment]=useState<Row[]>([]);
  const [trainers,setTrainers]=useState<Row[]>([]);
  const [classes,setClasses]=useState<Row[]>([]);
- const [plans,setPlans]=useState<Row[]>([]);\n const [siteContent,setSiteContent]=useState<any>({});
+ const [plans,setPlans]=useState<Row[]>([]);
+ const [siteContent,setSiteContent]=useState<any>({});
  const [equipmentForm,setEquipmentForm]=useState<any>(emptyEquipment);
  const [trainerForm,setTrainerForm]=useState<any>(emptyTrainer);
  const [classForm,setClassForm]=useState<any>(emptyClass);
@@ -82,7 +83,7 @@ export default function AdminPage(){
   const q=(db as any).from("membership_plans");const res=planId?await q.update(value).eq("id",planId).eq("gym_id",gymId).select("*").single():await q.insert(value).select("*").single();if(res.error)throw res.error;
   await loadAll(gymId);setPlanForm(emptyPlan);setPlanId("");msg("Membership plan saved.");
  }catch(e){setError(e instanceof Error?e.message:"Could not save plan")}finally{setBusy(false)}}
- async function saveSiteContent(ev:FormEvent){ev.preventDefault();setBusy(true);setError("");try{const db=createClient();const content={...siteContent,features:JSON.parse(siteContent.features_json||"[]"),trust_items:(siteContent.trust_items_text||"").split("\\n").map((x:string)=>x.trim()).filter(Boolean)};delete content.features_json;delete content.trust_items_text;const {error:e}=await (db as any).from("gym_site_content").upsert({gym_id:gymId,content,updated_at:new Date().toISOString()},{onConflict:"gym_id"});if(e)throw e;msg("Website content saved. Public website will show the updates.");}catch(e){setError(e instanceof Error?e.message:"Could not save website content")}finally{setBusy(false)}}\n async function toggle(table:string,row:Row){const db=createClient();const {error:e}=await (db as any).from(table).update({is_active:!row.is_active}).eq("id",row.id).eq("gym_id",gymId);if(e){setError(e.message);return}await loadAll(gymId)}
+ async function saveSiteContent(ev:FormEvent){ev.preventDefault();setBusy(true);setError("");try{const db=createClient();const content={...siteContent,features:JSON.parse(siteContent.features_json||"[]"),trust_items:(siteContent.trust_items_text||"").split("\n").map((x:string)=>x.trim()).filter(Boolean)};delete content.features_json;delete content.trust_items_text;const {error:e}=await (db as any).from("gym_site_content").upsert({gym_id:gymId,content,updated_at:new Date().toISOString()},{onConflict:"gym_id"});if(e)throw e;msg("Website content saved. Public website will show the updates.");}catch(e){setError(e instanceof Error?e.message:"Could not save website content")}finally{setBusy(false)}}\n async function toggle(table:string,row:Row){const db=createClient();const {error:e}=await (db as any).from(table).update({is_active:!row.is_active}).eq("id",row.id).eq("gym_id",gymId);if(e){setError(e.message);return}await loadAll(gymId)}
  async function remove(table:string,row:Row){if(!window.confirm("Delete this item?"))return;const db=createClient();const {error:e}=await (db as any).from(table).delete().eq("id",row.id).eq("gym_id",gymId);if(e){setError(e.message);return}await loadAll(gymId)}
  async function signOut(){const db=createClient();await db.auth.signOut();router.replace("/admin/login")}
  const field=(label:string,key:string,form:any,set:any,placeholder="",type="text")=><label>{label}<input type={type} value={form[key]??""} placeholder={placeholder} onChange={e=>set({...form,[key]:e.target.value})}/></label>;
