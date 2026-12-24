@@ -24,7 +24,11 @@ export default function AdminPage(){
  const [equipment,setEquipment]=useState<Row[]>([]);
  const [trainers,setTrainers]=useState<Row[]>([]);
  const [classes,setClasses]=useState<Row[]>([]);
- const [plans,setPlans]=useState<Row[]>([]);\n const [members,setMembers]=useState<Row[]>([]);\n const [memberships,setMemberships]=useState<Row[]>([]);\n const [enquiries,setEnquiries]=useState<Row[]>([]);\n const [memberForm,setMemberForm]=useState({full_name:"",phone:"",email:"",plan_id:""});
+ const [plans,setPlans]=useState<Row[]>([]);
+ const [members,setMembers]=useState<Row[]>([]);
+ const [memberships,setMemberships]=useState<Row[]>([]);
+ const [enquiries,setEnquiries]=useState<Row[]>([]);
+ const [memberForm,setMemberForm]=useState({full_name:"",phone:"",email:"",plan_id:""});
  const [siteContent,setSiteContent]=useState<any>({});
  const [gymProfile,setGymProfile]=useState<any>({name:"",phone:"",email:"",address:"",city:"",state:"",logo_url:""});
  const [equipmentForm,setEquipmentForm]=useState<any>(emptyEquipment);
@@ -51,10 +55,11 @@ export default function AdminPage(){
    (db as any).from("membership_plans").select("*").eq("gym_id",id).order("price"),
    (db as any).from("gym_site_content").select("content").eq("gym_id",id).maybeSingle(),
    (db as any).from("members").select("*").eq("gym_id",id).order("created_at",{ascending:false}),
-   (db as any).from("memberships").select("*").eq("gym_id",id).order("created_at",{ascending:false})
+   (db as any).from("memberships").select("*").eq("gym_id",id).order("created_at",{ascending:false}),
+   (db as any).from("gym_enquiries").select("*").eq("gym_id",id).order("created_at",{ascending:false})
   ]);
-  for(const x of [e,t,c,p,content,m,ms])if(x.error)throw x.error;
-  setEquipment(e.data||[]);setTrainers(t.data||[]);setClasses(c.data||[]);setPlans(p.data||[]);setMembers(m.data||[]);setMemberships(ms.data||[]);
+  for(const x of [e,t,c,p,content,m,ms,q])if(x.error)throw x.error;
+  setEquipment(e.data||[]);setTrainers(t.data||[]);setClasses(c.data||[]);setPlans(p.data||[]);setMembers(m.data||[]);setMemberships(ms.data||[]);setEnquiries(q.data||[]);
   setSiteContent({...((content.data?.content)||{}),features_json:JSON.stringify((content.data?.content?.features?.length?content.data.content.features:[{icon:"🏋️",title:"Premium Equipment",description:"Train with quality strength and cardio equipment."},{icon:"🎯",title:"Personal Coaching",description:"Get a plan that matches your goals and ability."},{icon:"🤝",title:"Supportive Community",description:"Stay motivated with people who move forward together."},{icon:"📈",title:"Track Your Progress",description:"Build healthy habits and celebrate every milestone."}]),null,2),trust_items_text:(content.data?.content?.trust_items||[]).join("\n"),gallery_json:JSON.stringify(content.data?.content?.gallery||[],null,2),reviews_json:JSON.stringify(content.data?.content?.reviews||[],null,2),stats_json:JSON.stringify(content.data?.content?.stats||[],null,2)});
  }
  useEffect(()=>{let live=true;(async()=>{try{
