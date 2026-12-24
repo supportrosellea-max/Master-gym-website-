@@ -59,7 +59,8 @@ export default function Home() {
       if(error)throw error;
       setSubmitted(true);
       const rawPhone=String(gym?.phone||"").replace(/[^\d]/g,"");
-      const whatsappPhone=rawPhone?(rawPhone.length===10?"91"+rawPhone:rawPhone):"";
+      const localPhone=rawPhone.startsWith("91")?rawPhone.slice(2):rawPhone.startsWith("0")?rawPhone.slice(1):rawPhone;
+      const whatsappPhone=/^[6-9]\d{9}$/.test(localPhone)?"91"+localPhone:"";
       if(whatsappPhone){
         const message="Hello "+(gym?.name||"FitCore Gym")+", I submitted an enquiry on your website.\nName: "+formName.trim()+"\nPhone: "+formPhone.trim()+"\nInterest: "+(formInterest||"General enquiry")+"\nPlease contact me. ";
         window.location.assign("https://wa.me/"+whatsappPhone+"?text="+encodeURIComponent(message));
