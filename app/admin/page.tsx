@@ -93,9 +93,9 @@ export default function AdminPage(){
   const db=createClient();const plan=plans.find(p=>p.id===memberForm.plan_id);if(!plan)throw new Error("Selected plan was not found.");
   const {data:member,error:memberError}=await (db as any).from("members").insert({gym_id:gymId,full_name:memberForm.full_name.trim(),phone:memberForm.phone.trim(),email:memberForm.email.trim()||null,status:"active"}).select("*").single();
   if(memberError)throw memberError;
-  const start=new Date();const end=new Date(start);end.setDate(end.getDate()+Number(plan.duration_days));
-  const {error:membershipError}=await (db as any).from("memberships").insert({gym_id:gymId,member_id:member.id,plan_id:plan.id,start_date:start.toISOString().slice(0,10),end_date:end.toISOString().slice(0,10),status:"active"});
-  if(membershipError)throw membershipError;
+  const start=new Date();const end=new Date(start);end.setDate(end.getDate()+Number(plan.duration_days));const asDate=(d:Date)=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const {error:membershipError}=await (db as any).from("memberships").insert({gym_id:gymId,member_id:member.id,plan_id:plan.id,start_date:asDate(start),end_date:asDate(end),status:"active"});
+  if(membershipError){await (db as any).from("members").delete().eq("id",member.id).eq("gym_id",gymId);throw membershipError;}
   await loadAll(gymId);setMemberForm({full_name:"",phone:"",email:"",plan_id:""});msg("Member enrolled and membership assigned.");
  }catch(e){setError(e instanceof Error?e.message:"Could not add member")}finally{setBusy(false)}}
  async function saveSiteContent(ev:FormEvent){ev.preventDefault();setBusy(true);setError("");try{
