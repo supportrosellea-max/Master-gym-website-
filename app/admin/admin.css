@@ -40,3 +40,8 @@
 .admin-members-table tbody tr:hover{background:#1b1f17}
 .admin-members-table .status{display:inline-block}
 @media(max-width:900px){.admin-overview-grid{grid-template-columns:1fr}}
+
+/* Overview metric cards are real navigation controls */
+.admin-stat-button{appearance:none;text-align:left;color:inherit;font:inherit;width:100%;cursor:pointer;display:block}
+.admin-stat-button:focus-visible,.quick-grid button:focus-visible,.side-link:focus-visible{outline:2px solid #c5f53b;outline-offset:3px}
+.stat-open-hint{opacity:.75}
