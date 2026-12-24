@@ -47,8 +47,8 @@ export default function AdminPage(){
    (db as any).from("membership_plans").select("*").eq("gym_id",id).order("price"),
    (db as any).from("gym_site_content").select("content").eq("gym_id",id).maybeSingle()
   ]);
-  for(const x of [e,t,c,p])if(x.error)throw x.error;
-  setEquipment(e.data||[]);setTrainers(t.data||[]);setClasses(c.data||[]);setPlans(p.data||[]);
+  for(const x of [e,t,c,p,content])if(x.error)throw x.error;
+  setEquipment(e.data||[]);setTrainers(t.data||[]);setClasses(c.data||[]);setPlans(p.data||[]);setSiteContent({...((content.data?.content)||{}),features_json:JSON.stringify(content.data?.content?.features||[],null,2),trust_items_text:(content.data?.content?.trust_items||[]).join("\n")});
  }
  useEffect(()=>{let live=true;(async()=>{try{
   const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){router.replace("/admin/login");return}
