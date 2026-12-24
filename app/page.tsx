@@ -15,7 +15,8 @@ export default function Home() {
   const [equipment,setEquipment]=useState<Equipment[]>([]);
   const [trainers,setTrainers]=useState<Trainer[]>([]);
   const [classes,setClasses]=useState<GymClass[]>([]);
-  const [gym,setGym]=useState<any>(null);\n  const [content,setContent]=useState<any>({});
+  const [gym,setGym]=useState<any>(null);
+  const [content,setContent]=useState<any>({});
   const [selectedPlan,setSelectedPlan]=useState("");
   const [showForm,setShowForm]=useState(false);
   const [formName,setFormName]=useState("");
@@ -36,7 +37,8 @@ export default function Home() {
         (db as any).from("membership_plans").select("id,name,price,duration_days,description,features").eq("gym_id",DEMO_GYM_ID).eq("is_active",true).order("price"),
         (db as any).from("gym_equipment").select("id,name,category,description,image_url,image_urls,usage_instructions,benefits,safety_notes").eq("gym_id",DEMO_GYM_ID).eq("is_active",true).order("sort_order"),
         (db as any).from("trainers").select("id,full_name,specialty,bio,photo_url,experience,qualifications,languages,availability").eq("gym_id",DEMO_GYM_ID).eq("is_active",true).order("created_at"),
-        (db as any).from("gym_classes").select("id,name,description,starts_at,ends_at,capacity,trainer_id,trainers(full_name)").eq("gym_id",DEMO_GYM_ID).eq("is_active",true).order("starts_at")
+        (db as any).from("gym_classes").select("id,name,description,starts_at,ends_at,capacity,trainer_id,trainers(full_name)").eq("gym_id",DEMO_GYM_ID).eq("is_active",true).order("starts_at"),
+        (db as any).from("gym_site_content").select("content").eq("gym_id",DEMO_GYM_ID).maybeSingle()
       ]);
       if(!alive)return;
       const err=g.error||p.error||e.error||t.error||c.error||sc.error;
