@@ -56,7 +56,16 @@ export default function Home() {
     try{
       const db=createClient();
       const {error}=await (db as any).from("gym_enquiries").insert({gym_id:DEMO_GYM_ID,full_name:formName.trim(),phone:formPhone.trim(),email:formEmail.trim()||null,interested_in:formInterest||"General enquiry",source:"website",status:"new"});
-      if(error)throw error;setSubmitted(true);
+      if(error)throw error;
+      setSubmitted(true);
+      const rawPhone=String(gym?.phone||"").replace(/[^\d]/g,"");
+      const whatsappPhone=rawPhone?(rawPhone.length===10?"91"+rawPhone:rawPhone):"";
+      if(whatsappPhone){
+        const message="Hello "+(gym?.name||"FitCore Gym")+", I submitted an enquiry on your website.\nName: "+formName.trim()+"\nPhone: "+formPhone.trim()+"\nInterest: "+(formInterest||"General enquiry")+"\nPlease contact me. ";
+        window.location.assign("https://wa.me/"+whatsappPhone+"?text="+encodeURIComponent(message));
+      }else{
+        alert("Your enquiry has been saved. Please set the gym WhatsApp number in Admin → Website Profile to enable WhatsApp redirect.");
+      }
     }catch(err){alert(err instanceof Error?err.message:"Could not send enquiry. Please call the gym.");}
     finally{setSending(false)}
   }
