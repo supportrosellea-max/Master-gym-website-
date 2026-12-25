@@ -151,3 +151,26 @@
 .google-map-frame{height:260px;overflow:hidden;border-radius:18px;border:1px solid #383d32;background:#10120f}.google-map-frame iframe{width:100%;height:100%;border:0}
 .admin-checkbox{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}.admin-checkbox input{width:18px!important;height:18px;accent-color:#c5f52e}
 @media(max-width:700px){.google-reviews-section{padding:34px 5%}.google-reviews-inner{grid-template-columns:1fr;gap:20px}.google-map-frame{height:230px}.google-review-actions{align-items:flex-start;flex-direction:column}}
+
+
+/* Gym gallery carousel - placed above the About section */
+.gym-gallery-section{padding:66px 5% 72px;background:#10110f;border-bottom:1px solid #272a24;overflow:hidden}
+.gym-gallery-heading{max-width:1320px;margin:0 auto 26px;display:flex;justify-content:space-between;align-items:end;gap:24px}
+.gym-gallery-heading h2{font-family:'Barlow Condensed';font-size:clamp(38px,5vw,60px);line-height:.98;margin:12px 0}
+.gym-gallery-heading p{max-width:560px;color:var(--muted);line-height:1.7;font-size:13px;margin:0}
+.gym-gallery-actions{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.gym-gallery-actions>span{font-size:8px;letter-spacing:1.8px;color:#a8ad9a;margin-right:8px;font-weight:800}
+.gym-gallery-actions button{width:42px;height:42px;border:1px solid #59633d;border-radius:50%;background:#1b1f17;color:var(--lime);font-size:22px;cursor:pointer;transition:background .2s,transform .2s}
+.gym-gallery-actions button:hover{background:#2c361d;transform:scale(1.06)}
+.gym-gallery-track{max-width:1320px;margin:0 auto;display:flex;gap:16px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:2px 1px 16px;scrollbar-width:thin;scrollbar-color:#667c37 #20231d}
+.gym-gallery-track::-webkit-scrollbar{height:5px}.gym-gallery-track::-webkit-scrollbar-track{background:#20231d;border-radius:9px}.gym-gallery-track::-webkit-scrollbar-thumb{background:#667c37;border-radius:9px}
+.gym-gallery-slide{position:relative;flex:0 0 calc(50% - 8px);height:330px;margin:0;border:1px solid #34382f;border-radius:18px;overflow:hidden;background:#1c2019;scroll-snap-align:start}
+.gym-gallery-slide img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .45s ease}
+.gym-gallery-slide:hover img{transform:scale(1.035)}
+.gym-gallery-slide:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#050605c9);pointer-events:none}
+.gym-gallery-slide figcaption{position:absolute;z-index:1;left:22px;right:22px;bottom:20px;display:flex;flex-direction:column;gap:7px;color:#fff}
+.gym-gallery-slide figcaption span{font-size:8px;letter-spacing:2px;color:var(--lime);font-weight:900}
+.gym-gallery-slide figcaption b{font-family:'Barlow Condensed';font-size:26px;text-transform:uppercase}
+.gym-gallery-empty{max-width:1320px;margin:0 auto;padding:34px;border:1px dashed #4d5838;border-radius:16px;background:#151812}
+.gym-gallery-empty span{font-size:10px;font-weight:900;color:var(--lime);letter-spacing:2px}.gym-gallery-empty p{font-size:12px;line-height:1.7;color:var(--muted);margin-bottom:0}
+@media(max-width:700px){.gym-gallery-section{padding:44px 5% 50px}.gym-gallery-heading{align-items:flex-start;flex-direction:column;gap:18px}.gym-gallery-heading h2{font-size:42px}.gym-gallery-heading p{font-size:11px}.gym-gallery-actions{width:100%;justify-content:flex-end}.gym-gallery-actions>span{margin-right:auto}.gym-gallery-actions button{width:38px;height:38px}.gym-gallery-track{gap:11px}.gym-gallery-slide{flex-basis:86%;height:245px;border-radius:14px}.gym-gallery-slide figcaption{left:15px;right:15px;bottom:14px}.gym-gallery-slide figcaption b{font-size:22px}}
